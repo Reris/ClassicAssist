@@ -1,11 +1,7 @@
-#if DEBUG
 using System;
 using System.IO;
 using System.Reflection;
-using System.Runtime.InteropServices;
-using System.Threading;
 using Assistant;
-using CUO_API;
 
 namespace ClassicAssist;
 
@@ -22,18 +18,11 @@ namespace ClassicAssist;
 ///     --classicuo:C:\Games\ClassicUO.exe --uopath:C:\Games\UltimaOnline --clientversion:7.0.104.0
 ///     to your launch profile.
 /// </remarks>
-public static class Program
+public class Program : Mod
 {
     private static readonly Version DEFAULT_CLIENT_VERSION = new( 7, 0, 104, 0 );
 
-    private static OnGetUOFilePath _getUOFilePath;
-    private static OnGetPacketLength _getPacketLength;
-    private static OnPacketSendRecv _sendToClient;
-    private static OnPacketSendRecv _sendToServer;
-    private static RequestMove _requestMove;
-    private static OnSetTitle _setTitle;
-
-    public static unsafe void Main( string[] args )
+    public static void Main( string[] args )
     {
         string classicUOAssemblyPath = GetCommandLineValue( "classicuo", args );
         string uoPath = GetCommandLineValue( "uopath", args );
@@ -53,37 +42,27 @@ public static class Program
         Console.WriteLine( "ClassicAssist standalone host" );
         Console.WriteLine( $"  ClassicUO assembly: {classicUOAssemblyPath}" );
         Console.WriteLine( $"  UO client path: {uoPath}" );
-        Console.WriteLine( $"  Client version: {clientVersion}" );
+        Console.WriteLine( $"  Client version: {clientVersion}, {PackClientVersion( clientVersion )}" );
         // ReSharper restore LocalizableElement
 
         Assembly.LoadFrom( classicUOAssemblyPath );
 
-        PluginHeader pluginHeader = InitializePluginHeader( uoPath, clientVersion );
-        Engine.Install( &pluginHeader );
+        Engine.ClientPath = uoPath;
+        Engine.ClientVersion = clientVersion;
+
+        object host = Activator.CreateInstance(Type.GetType( "CuoModSdk.ModHost", true));
+        ModBuilder m = (ModBuilder) Activator.CreateInstance( typeof(ModBuilder), host );
+        Engine.Install( m );
+
+        // The standalone host has no mod run loop, so drive the startup system's work directly.
+        Engine.Startup();
 
         Engine.ShutdownTask.Wait();
     }
 
-    internal static PluginHeader InitializePluginHeader( string uoPath, Version clientVersion )
+    public override void Setup( ModBuilder m )
     {
-        _getUOFilePath = () => uoPath;
-        _getPacketLength = _ => 0;
-        _sendToClient = ( ref _, ref _ ) => false;
-        _sendToServer = ( ref _, ref _ ) => false;
-        _requestMove = ( _, _ ) => false;
-        _setTitle = _ => { };
-
-        return new PluginHeader
-        {
-            HWND = IntPtr.Zero,
-            ClientVersion = PackClientVersion( clientVersion ),
-            GetUOFilePath = Marshal.GetFunctionPointerForDelegate( _getUOFilePath ),
-            GetPacketLength = Marshal.GetFunctionPointerForDelegate( _getPacketLength ),
-            Recv = Marshal.GetFunctionPointerForDelegate( _sendToClient ),
-            Send = Marshal.GetFunctionPointerForDelegate( _sendToServer ),
-            RequestMove = Marshal.GetFunctionPointerForDelegate( _requestMove ),
-            SetTitle = Marshal.GetFunctionPointerForDelegate( _setTitle )
-        };
+        Engine.Install( m );
     }
 
     private static Version ResolveClientVersion( string[] arguments )
@@ -133,4 +112,3 @@ public static class Program
         return null;
     }
 }
-#endif

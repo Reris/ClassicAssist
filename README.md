@@ -8,9 +8,13 @@ Assistant for [ClassicUO](https://github.com/andreakarasho/ClassicUO) with UOSte
 
 ## Installation
 
-Add the full path to ClassicAssist.Proxy.dll to the plugin section of the ClassicUO settings.json config file. The proxy (net472) starts the .NET runtime in-process and loads ClassicAssist.dll (net11.0) from the same folder, which must be copied alongside it — the .NET 11 runtime (x64) must be installed. Like the ClassicUO bootstrapper itself, the proxy works on Windows, Linux and macOS.
+The .NET 11 runtime (x64) must be installed.
 
-Alternatively, use ClassicAssist.Launcher.exe and it will launch ClassicUO with the required path to the plugin.
+ClassicUO 2.0 loads .NET plugins through its WebAssembly mod system.
+
+Use ClassicAssist.Launcher.exe: it copies ClassicAssist into `Data/Plugins/ClassicAssist` and then starts ClassicUO.
+
+Plugin paths are relative to `<client>/Data/Plugins`. When the client is started from CUOLauncher instead, the profile's own plugin list takes precedence, so add `ClassicAssist/ClassicAssist.dll` to the profile there.
 
 [Installation Video](https://www.youtube.com/watch?v=SQ5QhR1TS1U&feature=youtu.be)
 

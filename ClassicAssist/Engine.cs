@@ -55,7 +55,6 @@ using ClassicAssist.UO.Network;
 using ClassicAssist.UO.Network.PacketFilter;
 using ClassicAssist.UO.Network.Packets;
 using ClassicAssist.UO.Objects;
-using CUO_API;
 using Newtonsoft.Json;
 using Sentry;
 using static ClassicAssist.Misc.SDLKeys;
@@ -90,30 +89,15 @@ namespace Assistant
 
         private const int MAX_DISTANCE = 32;
 
-        private static OnConnected _onConnected;
-        private static OnDisconnected _onDisconnected;
-        private static OnPacketSendRecv _onReceive;
-        private static OnPacketSendRecv _onSend;
-        private static OnTick _onTick;
-        private static OnGetUOFilePath _getUOFilePath;
-        private static OnPacketSendRecv _sendToClient;
-        private static OnPacketSendRecv _sendToServer;
-        private static OnGetPacketLength _getPacketLength;
-        private static OnUpdatePlayerPosition _onPlayerPositionChanged;
-        private static OnSetTitle _setTitle;
         private static MainWindow _window;
         private static Thread _mainThread;
         private static bool _installAttempted;
         private static readonly CancellationTokenSource _mainThreadCancellationTokenSource = new CancellationTokenSource();
-        private static OnClientClose _onClientClosing;
         private static readonly PacketFilter _incomingPacketFilter = new PacketFilter();
         private static readonly PacketFilter _outgoingPacketPreFilter = new PacketFilter();
         private static readonly PacketFilter _outgoingPacketPostFilter = new PacketFilter();
-        private static OnHotkey _onHotkeyPressed;
-        private static RequestMove _requestMove;
 
         private static readonly int[] _sequenceList = new int[256];
-        private static OnMouse _onMouse;
 
         private static readonly DateTime[] _lastMouseAction = new DateTime[(int) MouseOptions.None];
         private static readonly Dictionary<Key, DateTime> _lastKeyAction = new Dictionary<Key, DateTime>();
@@ -129,8 +113,6 @@ namespace Assistant
         private static Stopwatch _incomingStopwatch;
         private static Stopwatch _outgoingStopwatch;
         public static int LastSkillID;
-        private static OnFocusGained _onFocusGained;
-        private static OnFocusLost _onFocusLost;
         private static bool _clientHasFocus;
         public static CharacterListFlags CharacterListFlags { get; set; }
 
@@ -193,7 +175,7 @@ namespace Assistant
         public static event dDisconnected DisconnectedEvent;
         public static event dPlayerInitialized PlayerInitializedEvent;
 
-        public static unsafe void Install( PluginHeader* plugin )
+        public static void Install( ModBuilder builder )
         {
             if ( _installAttempted )
             {
@@ -202,7 +184,7 @@ namespace Assistant
 
             _installAttempted = true;
 
-            TaskCompletionSource loadingTcs = new TaskCompletionSource();
+            TaskCompletionSource loadingTcs = new();
 
             AppDomain.CurrentDomain.AssemblyResolve += OnAssemblyResolve;
 
@@ -210,7 +192,7 @@ namespace Assistant
 
             Initialize();
 
-            InitializePlugin( plugin );
+            InitializePlugin( builder );
             loadingTcs.TrySetResult();
         }
 
@@ -266,7 +248,7 @@ namespace Assistant
             uiReady.Wait();
         }
 
-        internal static unsafe void InitializePlugin( PluginHeader* plugin )
+        internal static unsafe void InitializePlugin( ModBuilder builder )
         {
             _onConnected = () => Safe( nameof( OnConnected ), OnConnected );
             _onDisconnected = () => Safe( nameof( OnDisconnected ), OnDisconnected );
@@ -301,6 +283,7 @@ namespace Assistant
             _setTitle = Marshal.GetDelegateForFunctionPointer<OnSetTitle>( plugin->SetTitle );
 
             ClientPath = _getUOFilePath();
+            builder.
             ClientVersion = new Version( (byte) ( plugin->ClientVersion >> 24 ), (byte) ( plugin->ClientVersion >> 16 ), (byte) ( plugin->ClientVersion >> 8 ),
                 (byte) plugin->ClientVersion );
 

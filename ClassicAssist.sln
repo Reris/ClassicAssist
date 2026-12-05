@@ -14,7 +14,6 @@ EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ClassicAssist.Launcher", "ClassicAssist.Launcher\ClassicAssist.Launcher.csproj", "{CFF7A03E-9940-428C-970C-42C1455DAEC1}"
 	ProjectSection(ProjectDependencies) = postProject
 		{2161A709-F90A-4308-976F-3457A9DAB80A} = {2161A709-F90A-4308-976F-3457A9DAB80A}
-		{DD9FF2CB-2685-0C4C-6438-892C13351AC4} = {DD9FF2CB-2685-0C4C-6438-892C13351AC4}
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tools", "Tools", "{5D66EE29-B1A3-4EBA-8D70-22968AD88EE7}"
@@ -33,13 +32,18 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		.gitignore = .gitignore
 		ClassicAssist.sln.DotSettings = ClassicAssist.sln.DotSettings
 		CLAUDE.md = CLAUDE.md
-		cuoapi.dll = cuoapi.dll
-		cuoapi.pdb = cuoapi.pdb
 		LICENSE.txt = LICENSE.txt
+		nuget.config = nuget.config
 		README.md = README.md
 	EndProjectSection
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ClassicAssist.Proxy", "ClassicAssist.Proxy\ClassicAssist.Proxy.csproj", "{DD9FF2CB-2685-0C4C-6438-892C13351AC4}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "external", "external", "{A28ED684-4A26-4588-8807-EE499195D2DF}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "classicuo-mods-sdk", "classicuo-mods-sdk", "{A70D99EC-2DBE-4BFF-AEFF-3726AA74556D}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "dotnet", "dotnet", "{CC6DEAAB-B9AF-4BD1-BE15-8E615D59B62F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CuoModSdk", "external\classicuo-mods-sdk\dotnet\CuoModSdk.csproj", "{0CC504E7-B95E-573C-B76C-E4932568CC6F}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -102,12 +106,12 @@ Global
 		{9967E68D-72FF-4F02-AA34-180E299DC72F}.Develop|Any CPU.Build.0 = Debug|Any CPU
 		{9967E68D-72FF-4F02-AA34-180E299DC72F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9967E68D-72FF-4F02-AA34-180E299DC72F}.Release|Any CPU.Build.0 = Release|Any CPU
-		{DD9FF2CB-2685-0C4C-6438-892C13351AC4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{DD9FF2CB-2685-0C4C-6438-892C13351AC4}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{DD9FF2CB-2685-0C4C-6438-892C13351AC4}.Develop|Any CPU.ActiveCfg = Develop|Any CPU
-		{DD9FF2CB-2685-0C4C-6438-892C13351AC4}.Develop|Any CPU.Build.0 = Develop|Any CPU
-		{DD9FF2CB-2685-0C4C-6438-892C13351AC4}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{DD9FF2CB-2685-0C4C-6438-892C13351AC4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0CC504E7-B95E-573C-B76C-E4932568CC6F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0CC504E7-B95E-573C-B76C-E4932568CC6F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0CC504E7-B95E-573C-B76C-E4932568CC6F}.Develop|Any CPU.ActiveCfg = Release|Any CPU
+		{0CC504E7-B95E-573C-B76C-E4932568CC6F}.Develop|Any CPU.Build.0 = Release|Any CPU
+		{0CC504E7-B95E-573C-B76C-E4932568CC6F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0CC504E7-B95E-573C-B76C-E4932568CC6F}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -115,6 +119,9 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{52BF9AF6-77E1-487D-9996-44258B0F519D} = {5D66EE29-B1A3-4EBA-8D70-22968AD88EE7}
 		{9967E68D-72FF-4F02-AA34-180E299DC72F} = {5D66EE29-B1A3-4EBA-8D70-22968AD88EE7}
+		{A70D99EC-2DBE-4BFF-AEFF-3726AA74556D} = {A28ED684-4A26-4588-8807-EE499195D2DF}
+		{CC6DEAAB-B9AF-4BD1-BE15-8E615D59B62F} = {A70D99EC-2DBE-4BFF-AEFF-3726AA74556D}
+		{0CC504E7-B95E-573C-B76C-E4932568CC6F} = {CC6DEAAB-B9AF-4BD1-BE15-8E615D59B62F}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {9D303253-94E6-4A3E-B0B6-7E0E06B3E9CD}

@@ -1,18 +1,19 @@
-﻿using System.Collections;
-using System.Collections.ObjectModel;
-using System.Threading;
-using System.Threading.Tasks;
-using Assistant;
+﻿using Assistant;
 using ClassicAssist.Data;
 using ClassicAssist.Data.Friends;
 using ClassicAssist.Data.Macros;
 using ClassicAssist.Data.Macros.Commands;
-using ClassicAssist.UO;
 using ClassicAssist.UO.Data;
 using ClassicAssist.UO.Network;
 using ClassicAssist.UO.Network.PacketFilter;
 using ClassicAssist.UO.Objects;
+using CuoModSdk.Types;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Collections;
+using System.Collections.ObjectModel;
+using System.Threading;
+using System.Threading.Tasks;
+using Commands = ClassicAssist.UO.Commands;
 
 namespace ClassicAssist.Tests.MacroCommands
 {
@@ -186,7 +187,7 @@ namespace ClassicAssist.Tests.MacroCommands
 
             Mobile[] mobiles =
             {
-                new Mobile( 0x02 ) { Notoriety = Notoriety.Innocent },
+                new Mobile( 0x02 ) { Notoriety = NotorietyFlag.Innocent },
                 new Mobile( 0x03 ) { Notoriety = Notoriety.Ally },
                 new Mobile( 0x04 ) { Notoriety = Notoriety.Murderer },
                 new Mobile( 0x05 ) { Notoriety = Notoriety.Criminal }

@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ClassicAssist\ClassicAssist.csproj" />
+    <ProjectReference Include="..\ClassicAssist.Launcher\ClassicAssist.Launcher.csproj" />
     <ProjectReference Include="..\ClassicAssist.Updater\ClassicAssist.Updater.csproj" />
   </ItemGroup>
 
@@ -30,12 +31,6 @@
     <Content Include="packetlengths.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-  </ItemGroup>
-
-  <ItemGroup>
-    <Reference Include="cuoapi">
-      <HintPath>..\cuoapi.dll</HintPath>
-    </Reference>
   </ItemGroup>
 
 </Project>

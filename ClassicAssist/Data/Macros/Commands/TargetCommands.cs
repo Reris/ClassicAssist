@@ -10,7 +10,6 @@ using ClassicAssist.UO;
 using ClassicAssist.UO.Data;
 using ClassicAssist.UO.Network.Packets;
 using ClassicAssist.UO.Objects;
-using TargetTypeEnum = ClassicAssist.UO.Data.TargetType;
 using UOC = ClassicAssist.UO.Commands;
 
 namespace ClassicAssist.Data.Macros.Commands
@@ -52,7 +51,7 @@ namespace ClassicAssist.Data.Macros.Commands
         [CommandsDisplay( Category = nameof( Strings.Target ) )]
         public static void CancelTarget()
         {
-            Engine.SendPacketToServer( new Target( TargetTypeEnum.Object, -1, TargetFlags.Cancel, -1, -1, -1, 0, 0,
+            Engine.SendPacketToServer( new Target( UO.Data.TargetType.Object, -1, TargetFlags.Cancel, -1, -1, -1, 0, 0,
                 true ) );
         }
 
@@ -143,7 +142,7 @@ namespace ClassicAssist.Data.Macros.Commands
             int z = -1;
             int id = 0;
 
-            if ( Engine.TargetType == TargetTypeEnum.Tile )
+            if ( Engine.TargetType == UO.Data.TargetType.Tile )
             {
                 Entity entity = UOMath.IsMobile( serial ) ? (Entity) Engine.Mobiles.GetMobile( serial ) : Engine.Items.GetItem( serial );
 
@@ -156,7 +155,7 @@ namespace ClassicAssist.Data.Macros.Commands
                 }
             }
 
-            Engine.SendPacketToServer( new Target( TargetTypeEnum.Object, senderSerial, Engine.TargetFlags, serial, x, y, z, id,
+            Engine.SendPacketToServer( new Target( UO.Data.TargetType.Object, senderSerial, Engine.TargetFlags, serial, x, y, z, id,
                 true ) );
             Engine.TargetExists = false;
         }
@@ -224,32 +223,32 @@ namespace ClassicAssist.Data.Macros.Commands
                 case Direction.North:
                     offsetY = -1;
                     break;
-                case Direction.Northeast:
+                case Direction.Right:
                     offsetY = -1;
                     offsetX = 1;
                     break;
                 case Direction.East:
                     offsetX = 1;
                     break;
-                case Direction.Southeast:
+                case Direction.Down:
                     offsetX = 1;
                     offsetY = 1;
                     break;
                 case Direction.South:
                     offsetY = 1;
                     break;
-                case Direction.Southwest:
+                case Direction.Left:
                     offsetY = 1;
                     offsetX = -1;
                     break;
                 case Direction.West:
                     offsetX = -1;
                     break;
-                case Direction.Northwest:
+                case Direction.Up:
                     offsetX = -1;
                     offsetY = -1;
                     break;
-                case Direction.Invalid:
+                case Direction.NONE:
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
@@ -639,7 +638,7 @@ namespace ClassicAssist.Data.Macros.Commands
             } )]
         public static void TargetXYZ( int x, int y, int z, int itemID = 0 )
         {
-            Engine.SendPacketToServer( new Target( TargetTypeEnum.Tile, -1, Engine.TargetFlags, 0, x, y, z, itemID,
+            Engine.SendPacketToServer( new Target( UO.Data.TargetType.Tile, -1, Engine.TargetFlags, 0, x, y, z, itemID,
                 true ) );
             Engine.TargetExists = false;
         }

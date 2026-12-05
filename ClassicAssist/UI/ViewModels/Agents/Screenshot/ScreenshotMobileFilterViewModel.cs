@@ -15,7 +15,6 @@
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 
-using Avalonia.Input;
 using Assistant;
 using ClassicAssist.Data.Screenshot;
 using ClassicAssist.Shared.UI;

@@ -1,7 +1,6 @@
 ﻿using System;
 using System.IO;
 using System.Reflection;
-using System.Runtime.InteropServices;
 using System.Threading;
 using Assistant;
 using ClassicAssist.Data;
@@ -9,9 +8,7 @@ using ClassicAssist.Data.Friends;
 using ClassicAssist.UO.Data;
 using ClassicAssist.UO.Network;
 using ClassicAssist.UO.Network.PacketFilter;
-using CUO_API;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Newtonsoft.Json.Linq;
 
 namespace ClassicAssist.Tests
 {
@@ -20,73 +17,26 @@ namespace ClassicAssist.Tests
     public class EngineTests
     {
         private const string CLIENT_PATH = @"C:\Users\johns\Desktop\KvG Client 2.0";
-        private OnGetPacketLength _getPacketLength;
-        private OnGetUOFilePath _getUOFilePath;
-        private int[] _packetLengths;
-        private PluginHeader _pluginHeader;
-        private OnPacketSendRecv _receivePacket;
-        private RequestMove _requestMove;
-        private OnPacketSendRecv _sendPacket;
-        private OnSetTitle _setTitle;
-        private string _startupPath;
 
         [TestInitialize]
         public void Initialize()
         {
-            _startupPath = Path.GetDirectoryName( Assembly.GetExecutingAssembly().Location );
-
-            _getUOFilePath = GetUOFilePath;
-            _getPacketLength = GetPacketLength;
-            _sendPacket = SendPacket;
-            _receivePacket = ReceivePacket;
-            _requestMove = ( dir, run ) => true;
-            _setTitle = SetTitle;
-
-            _pluginHeader = new PluginHeader
-            {
-                GetPacketLength = Marshal.GetFunctionPointerForDelegate( _getPacketLength ),
-                GetUOFilePath = Marshal.GetFunctionPointerForDelegate( _getUOFilePath ),
-                Recv = Marshal.GetFunctionPointerForDelegate( _receivePacket ),
-                Send = Marshal.GetFunctionPointerForDelegate( _sendPacket ),
-                RequestMove = Marshal.GetFunctionPointerForDelegate( _requestMove ),
-                SetTitle = Marshal.GetFunctionPointerForDelegate( _setTitle )
-            };
-
-            Engine.StartupPath = _startupPath;
-
-            _packetLengths = new int[byte.MaxValue];
-
-            string json = File.ReadAllText( Path.Combine( _startupPath ?? throw new InvalidOperationException(),
-                "packetlengths.json" ) );
-
-            JObject jsonObj = JObject.Parse( json );
-
-            foreach ( JProperty token in jsonObj["PacketLengths"].Children<JProperty>() )
-            {
-                int key = int.Parse( token.Name );
-                int val = token.Value.ToObject<int>();
-
-                if ( val == 0x8000 )
-                {
-                    val = 0;
-                }
-
-                _packetLengths[key] = val;
-            }
+            Engine.StartupPath = Path.GetDirectoryName( Assembly.GetExecutingAssembly().Location );
         }
 
         [TestMethod]
         public void WillGetPacketLength()
         {
-            // Fixed Length
-            int length = GetPacketLength( 0x1B );
+            Engine.Initialize();
 
-            Assert.AreEqual( 37, length );
+            // Fixed length
+            Assert.AreEqual( 37, Engine.GetPacketLength( 0x1B ) );
 
-            // Dynamic Length
-            length = GetPacketLength( 0x1C );
+            // Variable length: the length is in bytes 1..2
+            Assert.AreEqual( -1, Engine.GetPacketLength( 0x1C ) );
 
-            Assert.AreEqual( 0, length );
+            // No handler of ours knows this packet, so there is no length to report
+            Assert.AreEqual( 0, Engine.GetPacketLength( 0x00 ) );
         }
 
         [TestMethod]
@@ -97,22 +47,21 @@ namespace ClassicAssist.Tests
             Assert.AreEqual( CLIENT_PATH, Engine.ClientPath );
         }
 
-        private unsafe void InitializePlugin()
+        /// <summary>
+        ///     The mod SDK supplies the client version and the UO data directory, so the engine's
+        ///     startup is driven directly here instead of through the legacy plugin header.
+        /// </summary>
+        private static void InitializePlugin()
         {
-            fixed ( void* func = &_pluginHeader )
-            {
-                Engine.InitializePlugin( (PluginHeader*) func );
-            }
+            Engine.ClientPath = CLIENT_PATH;
+            Engine.InitializeDataFiles();
         }
 
         [TestMethod]
-        public unsafe void WillSendPacket()
+        public void WillSendPacket()
         {
-            fixed ( void* func = &_pluginHeader )
-            {
-                Engine.Initialize();
-                Engine.InitializePlugin( (PluginHeader*) func );
-            }
+            Engine.Initialize();
+            InitializePlugin();
 
             using ( AutoResetEvent are = new AutoResetEvent( false ) )
             {
@@ -136,8 +85,7 @@ namespace ClassicAssist.Tests
                 byte[] packet = { 0x06, 0xAA, 0xBB, 0xCC, 0xDD };
                 int length = packet.Length;
 
-                Marshal.GetDelegateForFunctionPointer<OnPacketSendRecv>( _pluginHeader.OnSend )
-                    .Invoke( ref packet, ref length );
+                Engine.OnPacketSend( ref packet, ref length );
 
                 bool result = are.WaitOne( 5000 );
 
@@ -146,13 +94,10 @@ namespace ClassicAssist.Tests
         }
 
         [TestMethod]
-        public unsafe void WillFilterSendPacket()
+        public void WillFilterSendPacket()
         {
-            fixed ( void* func = &_pluginHeader )
-            {
-                Engine.Initialize();
-                Engine.InitializePlugin( (PluginHeader*) func );
-            }
+            Engine.Initialize();
+            InitializePlugin();
 
             byte[] packet = { 0x06, 0xAA, 0xBB, 0xCC, 0xDD };
             int length = packet.Length;
@@ -180,8 +125,7 @@ namespace ClassicAssist.Tests
 
                     Engine.SentPacketFilteredEvent += OnSentPacketFilteredEvent;
 
-                    Marshal.GetDelegateForFunctionPointer<OnPacketSendRecv>( _pluginHeader.OnSend )
-                        .Invoke( ref packet, ref length );
+                    Engine.OnPacketSend( ref packet, ref length );
 
                     bool result = are.WaitOne( 5000 );
 
@@ -195,13 +139,10 @@ namespace ClassicAssist.Tests
         }
 
         [TestMethod]
-        public unsafe void WillFilterReceivedPacket()
+        public void WillFilterReceivedPacket()
         {
-            fixed ( void* func = &_pluginHeader )
-            {
-                Engine.Initialize();
-                Engine.InitializePlugin( (PluginHeader*) func );
-            }
+            Engine.Initialize();
+            InitializePlugin();
 
             byte[] packet = { 0x2F, 0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88 };
             int length = packet.Length;
@@ -230,8 +171,7 @@ namespace ClassicAssist.Tests
 
                     Engine.ReceivedPacketFilteredEvent += OnSentPacketFilteredEvent;
 
-                    Marshal.GetDelegateForFunctionPointer<OnPacketSendRecv>( _pluginHeader.OnRecv )
-                        .Invoke( ref packet, ref length );
+                    Engine.OnPacketReceive( ref packet, ref length );
 
                     bool result = are.WaitOne( 5000 );
 
@@ -245,13 +185,10 @@ namespace ClassicAssist.Tests
         }
 
         [TestMethod]
-        public unsafe void WillReceivePacket()
+        public void WillReceivePacket()
         {
-            fixed ( void* func = &_pluginHeader )
-            {
-                Engine.Initialize();
-                Engine.InitializePlugin( (PluginHeader*) func );
-            }
+            Engine.Initialize();
+            InitializePlugin();
 
             byte[] packet = { 0x2F, 0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88 };
             int length = packet.Length;
@@ -275,8 +212,7 @@ namespace ClassicAssist.Tests
 
             Engine.PacketReceivedEvent += OnPacketReceivedEvent;
 
-            Marshal.GetDelegateForFunctionPointer<OnPacketSendRecv>( _pluginHeader.OnRecv )
-                .Invoke( ref packet, ref length );
+            Engine.OnPacketReceive( ref packet, ref length );
 
             bool result = are.WaitOne( 5000 );
 
@@ -288,7 +224,7 @@ namespace ClassicAssist.Tests
         {
             InitializePlugin();
 
-            Marshal.GetDelegateForFunctionPointer<OnConnected>( _pluginHeader.OnConnected )();
+            Engine.OnConnected();
 
             Assert.IsTrue( Engine.Connected );
         }
@@ -298,7 +234,7 @@ namespace ClassicAssist.Tests
         {
             InitializePlugin();
 
-            Marshal.GetDelegateForFunctionPointer<OnDisconnected>( _pluginHeader.OnDisconnected )();
+            Engine.OnDisconnected();
 
             Assert.IsFalse( Engine.Connected );
         }
@@ -318,7 +254,7 @@ namespace ClassicAssist.Tests
 
                 Engine.DisconnectedEvent += OnDisconnectedEvent;
 
-                Marshal.GetDelegateForFunctionPointer<OnDisconnected>( _pluginHeader.OnDisconnected )();
+                Engine.OnDisconnected();
 
                 bool result = are.WaitOne( 5000 );
 
@@ -345,7 +281,7 @@ namespace ClassicAssist.Tests
 
                 Engine.ConnectedEvent += OnConnectedEvent;
 
-                Marshal.GetDelegateForFunctionPointer<OnConnected>( _pluginHeader.OnConnected )();
+                Engine.OnConnected();
 
                 bool result = are.WaitOne( 5000 );
 
@@ -458,38 +394,7 @@ namespace ClassicAssist.Tests
         [TestCleanup]
         public void TestCleanup()
         {
-            if ( _pluginHeader.OnClientClosing != IntPtr.Zero )
-            {
-                Marshal.GetDelegateForFunctionPointer<OnClientClose>( _pluginHeader.OnClientClosing )();
-            }
+            Engine.Connected = false;
         }
-
-        #region Plugin Functions
-
-        private short GetPacketLength( int id )
-        {
-            return (short) _packetLengths[id];
-        }
-
-        private static string GetUOFilePath()
-        {
-            return CLIENT_PATH;
-        }
-
-        private static bool ReceivePacket( ref byte[] data, ref int length )
-        {
-            return true;
-        }
-
-        private static bool SendPacket( ref byte[] data, ref int length )
-        {
-            return true;
-        }
-
-        private static void SetTitle( string title )
-        {
-        }
-
-        #endregion
     }
 }

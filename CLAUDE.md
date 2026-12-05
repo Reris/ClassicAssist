@@ -16,13 +16,14 @@ dotnet test --no-build --verbosity normal       # Run all tests (MSTest)
 dotnet test --no-build --filter "FullyQualifiedName~ClassName.MethodName"  # Single test
 ```
 
-Build output goes to `.\Output\`. Configurations: Debug, Develop, Release. Platform: x64. All projects target `net11.0`.
+Build output goes to `.\Output\`. Configurations: Debug, Develop, Release. Platform: x64. 
 
 ## Architecture
 
-**Plugin loading:** ClassicUO's net472 bootstrapper loads `ClassicAssist.Proxy.dll` (net472, `ClassicAssist.Proxy/`), which starts the .NET runtime in-process via hostfxr and calls `Assistant.EngineCore.Install` in `ClassicAssist.dll` (net11.0), which forwards to `Engine.Install( PluginHeader* )` (ClassicAssist/Engine.cs). The proxy mirrors `PluginHeader` inline (no cuoapi reference) and must keep the namespace `Assistant`, class `Engine`, single `public static void Install(PluginHeader*)`. The proxy is platform-agnostic (Windows/Linux/macOS, matching the bootstrapper): it discovers hostfxr per OS (`hostfxr.dll` / `libhostfxr.so` / `libhostfxr.dylib` under the per-OS dotnet root or `DOTNET_ROOT`) and marshals hostfxr's `char_t` as UTF-16 on Windows and UTF-8 elsewhere. The managed entry point is resolved via an explicit delegate type (`Assistant.ComponentEntryPoint`) — do NOT use `[UnmanagedCallersOnly]` with a null delegate type: CoreCLR then builds a managed delegate to the method, which is illegal and fail-fasts the process (or escapes a JIT failure as SEHException). `ClassicAssist.csproj` sets `CopyLocalLockFileAssemblies=true` because hostfxr resolves component dependencies from the deps.json against files in the output folder — without it the deployment is incomplete and the entry point dies with FileNotFoundException/SEH. `Engine.Install` initializes the engine, then boots Avalonia (`AppBuilder.SetupWithoutStarting()`) on a dedicated background UI thread and shows `SplashWindow` + `MainWindow`. There is no separate UI process or IPC layer. All ClassicUO callbacks are wrapped in exception-safe shims (`Safe*` methods in Engine.cs) so an unhandled exception cannot cross the native thunk and fail-fast the client.
+**Plugin loading:** ClassicUO 2.0 loads .NET plugins through its WebAssembly mod system. A mod is a `wasm32-wasip2` component under `<client>/Data/Mods/<name>/` (`mod.json` + `mod.wasm`); 
 
 ### Key Projects
+All projects target `net11.0`.
 
 | Project | Role |
 |---------|------|
