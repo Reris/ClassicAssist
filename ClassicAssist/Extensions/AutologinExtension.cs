@@ -45,6 +45,13 @@ namespace ClassicAssist.Extensions
 
         public void Initialize()
         {
+            // Autologin drives ClassicUO's login scene through reflection. The engine runs out of process behind the PluginProxy mod,
+            // where there is no ClassicUO assembly to reflect on, so the feature is unavailable.
+            if ( Engine.ClassicAssembly == null )
+            {
+                return;
+            }
+
             AssistantOptions.ProfileChangedEvent += OnProfileChangedEvent;
             Engine.DisconnectedEvent += OnDisconnectedEvent;
 

@@ -7,7 +7,6 @@ using ClassicAssist.UO.Data;
 using ClassicAssist.UO.Network;
 using ClassicAssist.UO.Network.PacketFilter;
 using ClassicAssist.UO.Objects;
-using CuoModSdk.Types;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Collections;
 using System.Collections.ObjectModel;
@@ -187,7 +186,7 @@ namespace ClassicAssist.Tests.MacroCommands
 
             Mobile[] mobiles =
             {
-                new Mobile( 0x02 ) { Notoriety = NotorietyFlag.Innocent },
+                new Mobile( 0x02 ) { Notoriety = Notoriety.Innocent },
                 new Mobile( 0x03 ) { Notoriety = Notoriety.Ally },
                 new Mobile( 0x04 ) { Notoriety = Notoriety.Murderer },
                 new Mobile( 0x05 ) { Notoriety = Notoriety.Criminal }

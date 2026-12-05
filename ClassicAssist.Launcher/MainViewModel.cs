@@ -1,4 +1,4 @@
-#region License
+﻿#region License
 
 // Copyright (C) 2026 Reetus
 // 
@@ -502,18 +502,32 @@ namespace ClassicAssist.Launcher
                 return;
             }
 
-            StringBuilder args = new StringBuilder();
+            string clientDirectory = Path.GetDirectoryName( SelectedClientPath ) ?? throw new InvalidOperationException();
 
-            List<string> pluginList = new List<string> { Path.Combine( Environment.CurrentDirectory, "ClassicAssist.Proxy.dll" ) };
-
-            foreach ( PluginEntry plugin in Plugins )
+            if ( !ModDeployment.DeployPluginProxy( clientDirectory, ModDeployment.GetPluginProxySourceDirectory( Environment.CurrentDirectory ) ) )
             {
-                pluginList.Add( plugin.FullPath );
+                MessageBoxHelper.Show( $"The ClassicAssist plugin proxy mod (mod.wasm) was not found in {ModDeployment.GetPluginProxySourceDirectory( Environment.CurrentDirectory )}." );
+                return;
             }
 
-            string plugins = string.Join( ",", pluginList.ToArray() );
+            // The ClassicAssist engine runs in its own process, the mod inside the client connects to it on this port.
+            int proxyPort = ModDeployment.FindFreePort();
 
-            args.Append( $"-plugins \"{plugins.Replace( @"\", @"\\" )}\" " );
+            ModDeployment.WriteProxyEndpoint( clientDirectory, proxyPort );
+
+            ProcessStartInfo engine = new ProcessStartInfo
+            {
+                WorkingDirectory = Environment.CurrentDirectory,
+                FileName = Path.Combine( Environment.CurrentDirectory, ModDeployment.ENGINE_EXECUTABLE_NAME ),
+                UseShellExecute = false
+            };
+
+            engine.ArgumentList.Add( $"--uopath:{SelectedDataPath}" );
+            engine.ArgumentList.Add( $"--proxyport:{proxyPort}" );
+
+            Process.Start( engine );
+
+            StringBuilder args = new StringBuilder();
             args.Append( $"-ip \"{ip}\" -port \"{SelectedShard.Port}\" " );
             args.Append( $"-uopath \"{SelectedDataPath.Replace( @"\", @"\\" )}\" " );
             args.Append( $"-encryption {( SelectedShard.Encryption ? 1 : 0 )} " );

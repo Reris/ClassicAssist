@@ -1,4 +1,4 @@
-#region License
+﻿#region License
 
 // Copyright (C) 2026 Reetus
 // 
@@ -60,6 +60,61 @@ namespace ClassicAssist.Launcher
             return Path.Combine( GetModsDirectory( clientDirectory ), LEGACY_PLUGINS_MOD_NAME );
         }
 
+        public const string PLUGIN_PROXY_MOD_NAME = "ClassicAssist.PluginProxy";
+        public const string ENGINE_EXECUTABLE_NAME = "ClassicAssist.exe";
+        public const string PROXY_ENDPOINT_FILENAME = "proxy.url";
+
+        public static string GetPluginProxyModDirectory( string clientDirectory )
+        {
+            return Path.Combine( GetModsDirectory( clientDirectory ), PLUGIN_PROXY_MOD_NAME );
+        }
+
+        /// <summary>Where the build puts the PluginProxy mod (mod.wasm + mod.json), next to the launcher.</summary>
+        public static string GetPluginProxySourceDirectory( string launcherDirectory )
+        {
+            return Path.Combine( launcherDirectory, "Mods", PLUGIN_PROXY_MOD_NAME );
+        }
+
+        /// <summary>
+        ///     Copies the PluginProxy mod into the client's <c>Data/Mods</c>. False when the source has no mod.wasm.
+        /// </summary>
+        public static bool DeployPluginProxy( string clientDirectory, string sourceDirectory )
+        {
+            if ( !File.Exists( Path.Combine( sourceDirectory, MOD_WASM_FILENAME ) ) || !File.Exists( Path.Combine( sourceDirectory, MOD_MANIFEST_FILENAME ) ) )
+            {
+                return false;
+            }
+
+            CopyDirectory( sourceDirectory, GetPluginProxyModDirectory( clientDirectory ) );
+
+            return true;
+        }
+
+        /// <summary>
+        ///     The mod reads the engine's WebSocket address from <c>proxy.url</c> in its own folder, the only place a mod can read from.
+        /// </summary>
+        public static void WriteProxyEndpoint( string clientDirectory, int port )
+        {
+            Directory.CreateDirectory( GetPluginProxyModDirectory( clientDirectory ) );
+
+            File.WriteAllText( Path.Combine( GetPluginProxyModDirectory( clientDirectory ), PROXY_ENDPOINT_FILENAME ), $"ws://127.0.0.1:{port}/" );
+        }
+
+        public static int FindFreePort()
+        {
+            System.Net.Sockets.TcpListener listener = new System.Net.Sockets.TcpListener( System.Net.IPAddress.Loopback, 0 );
+
+            listener.Start();
+
+            try
+            {
+                return ( (System.Net.IPEndPoint) listener.LocalEndpoint ).Port;
+            }
+            finally
+            {
+                listener.Stop();
+            }
+        }
         public static string GetStoragePath( string clientDirectory )
         {
             return Path.Combine( GetLegacyPluginsModDirectory( clientDirectory ), STORAGE_FILENAME );

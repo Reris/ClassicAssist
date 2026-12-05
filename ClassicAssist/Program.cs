@@ -1,68 +1,46 @@
-using System;
+﻿using System;
 using System.IO;
-using System.Reflection;
 using Assistant;
 
 namespace ClassicAssist;
 
 /// <summary>
-///     Standalone startup host for debugging.
+///     The ClassicAssist engine process. The ClassicAssist.PluginProxy mod, running inside ClassicUO, connects to it over a
+///     loopback WebSocket (see <c>Engine.Proxy.cs</c>); the launcher starts this process before the client.
 ///     <para />
 ///     Configuration, --name:value command line argument:
-///     --classicuo — ClassicUO executable or its directory,
-///     --uopath — Ultima Online client data directory,
-///     --clientversion — emulated client version.
+///     --proxyport — port the PluginProxy mod connects to (0 = no proxy, for debugging),
+///     --uopath — Ultima Online client data directory (the mod API has no way to tell us),
+///     --clientversion — client version until the mod reports the real one.
 /// </summary>
-/// <remarks>
-///     Add
-///     --classicuo:C:\Games\ClassicUO.exe --uopath:C:\Games\UltimaOnline --clientversion:7.0.104.0
-///     to your launch profile.
-/// </remarks>
-public class Program : Mod
+public static class Program
 {
     private static readonly Version DEFAULT_CLIENT_VERSION = new( 7, 0, 104, 0 );
 
     public static void Main( string[] args )
     {
-        string classicUOAssemblyPath = GetCommandLineValue( "classicuo", args );
         string uoPath = GetCommandLineValue( "uopath", args );
-        Version clientVersion = ResolveClientVersion( args );
-
-        if ( string.IsNullOrWhiteSpace( classicUOAssemblyPath ) || !File.Exists( classicUOAssemblyPath ) )
-        {
-            throw new InvalidOperationException( "The ClassicUO Assembly path is not configured or not found. Set the --classicuo:<path>." );
-        }
 
         if ( string.IsNullOrWhiteSpace( uoPath ) || !Directory.Exists( uoPath ) )
         {
             throw new InvalidOperationException( "The Ultima Online client directory is not configured or not found. Set the --uopath:<path>." );
         }
 
+        string port = GetCommandLineValue( "proxyport", args );
+
         // ReSharper disable LocalizableElement
-        Console.WriteLine( "ClassicAssist standalone host" );
-        Console.WriteLine( $"  ClassicUO assembly: {classicUOAssemblyPath}" );
+        Console.WriteLine( "ClassicAssist engine" );
         Console.WriteLine( $"  UO client path: {uoPath}" );
-        Console.WriteLine( $"  Client version: {clientVersion}, {PackClientVersion( clientVersion )}" );
+        Console.WriteLine( $"  Proxy port: {( string.IsNullOrWhiteSpace( port ) ? "none" : port )}" );
         // ReSharper restore LocalizableElement
 
-        Assembly.LoadFrom( classicUOAssemblyPath );
-
         Engine.ClientPath = uoPath;
-        Engine.ClientVersion = clientVersion;
+        Engine.ClientVersion = ResolveClientVersion( args );
+        Engine.ProxyPort = int.TryParse( port, out int proxyPort ) ? proxyPort : 0;
 
-        object host = Activator.CreateInstance(Type.GetType( "CuoModSdk.ModHost", true));
-        ModBuilder m = (ModBuilder) Activator.CreateInstance( typeof(ModBuilder), host );
-        Engine.Install( m );
-
-        // The standalone host has no mod run loop, so drive the startup system's work directly.
         Engine.Startup();
 
         Engine.ShutdownTask.Wait();
-    }
-
-    public override void Setup( ModBuilder m )
-    {
-        Engine.Install( m );
     }
 
     private static Version ResolveClientVersion( string[] arguments )
@@ -80,14 +58,6 @@ public class Program : Mod
         }
 
         return version;
-    }
-
-    private static int PackClientVersion( Version version )
-    {
-        int build = version.Build >= 0 ? version.Build : 0;
-        int revision = version.Revision >= 0 ? version.Revision : 0;
-
-        return ( version.Major << 24 ) | ( version.Minor << 16 ) | ( build << 8 ) | revision;
     }
 
     private static string GetCommandLineValue( string optionName, string[] arguments )

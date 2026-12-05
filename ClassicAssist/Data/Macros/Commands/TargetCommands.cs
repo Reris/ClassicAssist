@@ -223,32 +223,32 @@ namespace ClassicAssist.Data.Macros.Commands
                 case Direction.North:
                     offsetY = -1;
                     break;
-                case Direction.Right:
+                case Direction.Northeast:
                     offsetY = -1;
                     offsetX = 1;
                     break;
                 case Direction.East:
                     offsetX = 1;
                     break;
-                case Direction.Down:
+                case Direction.Southeast:
                     offsetX = 1;
                     offsetY = 1;
                     break;
                 case Direction.South:
                     offsetY = 1;
                     break;
-                case Direction.Left:
+                case Direction.Southwest:
                     offsetY = 1;
                     offsetX = -1;
                     break;
                 case Direction.West:
                     offsetX = -1;
                     break;
-                case Direction.Up:
+                case Direction.Northwest:
                     offsetX = -1;
                     offsetY = -1;
                     break;
-                case Direction.NONE:
+                case Direction.Invalid:
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();

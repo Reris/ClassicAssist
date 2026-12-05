@@ -91,7 +91,12 @@ namespace Assistant
 
         private static MainWindow _window;
         private static Thread _mainThread;
-        private static bool _installAttempted;
+        private static bool _started;
+
+        private static Action<byte[], int> _sendToServer;
+        private static Action<byte[], int> _sendToClient;
+        private static Func<Direction, bool, bool> _requestMove;
+        private static Action<string> _setTitle;
         private static readonly CancellationTokenSource _mainThreadCancellationTokenSource = new CancellationTokenSource();
         private static readonly PacketFilter _incomingPacketFilter = new PacketFilter();
         private static readonly PacketFilter _outgoingPacketPreFilter = new PacketFilter();
@@ -175,27 +180,6 @@ namespace Assistant
         public static event dDisconnected DisconnectedEvent;
         public static event dPlayerInitialized PlayerInitializedEvent;
 
-        public static void Install( ModBuilder builder )
-        {
-            if ( _installAttempted )
-            {
-                return;
-            }
-
-            _installAttempted = true;
-
-            TaskCompletionSource loadingTcs = new();
-
-            AppDomain.CurrentDomain.AssemblyResolve += OnAssemblyResolve;
-
-            StartUIThread( loadingTcs.Task ); // Start UI Thread first
-
-            Initialize();
-
-            InitializePlugin( builder );
-            loadingTcs.TrySetResult();
-        }
-
         private static void StartUIThread( Task loading )
         {
             using ManualResetEventSlim uiReady = new( false );
@@ -248,44 +232,61 @@ namespace Assistant
             uiReady.Wait();
         }
 
-        internal static unsafe void InitializePlugin( ModBuilder builder )
+        public static int GetPacketLength( byte packetId )
         {
-            _onConnected = () => Safe( nameof( OnConnected ), OnConnected );
-            _onDisconnected = () => Safe( nameof( OnDisconnected ), OnDisconnected );
-            _onReceive = ( ref data, ref length ) => Safe( nameof( OnPacketReceive ), OnPacketReceive, ref data, ref length ); ;
-            _onSend = ( ref data, ref length ) => Safe( nameof( OnPacketSend ), OnPacketSend, ref data, ref length );
-            _onPlayerPositionChanged = ( x, y, z ) => Safe( nameof( OnPlayerPositionChanged ), OnPlayerPositionChanged, x, y, z );
-            _onClientClosing = ( ) => Safe( nameof( OnClientClosing ), OnClientClosing );
-            _onHotkeyPressed = (key, mod, pressed) => Safe( nameof( OnHotkeyPressed ), OnHotkeyPressed, key, mod, pressed );
-            _onMouse = ( button, wheel ) => Safe( nameof( OnMouse ), OnMouse, button, wheel );
-            _onTick = () => Safe( nameof( OnTick ), OnTick );
-            _onFocusGained = () => Safe( nameof( OnFocusChanged ), () => OnFocusChanged( true ) );
-            _onFocusLost = () => Safe( nameof( OnFocusChanged ), () => OnFocusChanged( false ) );
-            WindowHandle = plugin->HWND;
+            PacketHandler handler = IncomingPacketHandlers.GetHandler( packetId ) ?? OutgoingPacketHandlers.GetHandler( packetId );
 
-            plugin->OnConnected = Marshal.GetFunctionPointerForDelegate( _onConnected );
-            plugin->OnDisconnected = Marshal.GetFunctionPointerForDelegate( _onDisconnected );
-            plugin->OnRecv = Marshal.GetFunctionPointerForDelegate( _onReceive );
-            plugin->OnSend = Marshal.GetFunctionPointerForDelegate( _onSend );
-            plugin->OnPlayerPositionChanged = Marshal.GetFunctionPointerForDelegate( _onPlayerPositionChanged );
-            plugin->OnClientClosing = Marshal.GetFunctionPointerForDelegate( _onClientClosing );
-            plugin->OnHotkeyPressed = Marshal.GetFunctionPointerForDelegate( _onHotkeyPressed );
-            plugin->OnMouse = Marshal.GetFunctionPointerForDelegate( _onMouse );
-            plugin->Tick = Marshal.GetFunctionPointerForDelegate( _onTick );
-            plugin->OnFocusGained = Marshal.GetFunctionPointerForDelegate( _onFocusGained );
-            plugin->OnFocusLost = Marshal.GetFunctionPointerForDelegate( _onFocusLost );
+            if ( handler == null )
+            {
+                return 0;
+            }
 
-            _getPacketLength = Marshal.GetDelegateForFunctionPointer<OnGetPacketLength>( plugin->GetPacketLength );
-            _getUOFilePath = Marshal.GetDelegateForFunctionPointer<OnGetUOFilePath>( plugin->GetUOFilePath );
-            _sendToClient = Marshal.GetDelegateForFunctionPointer<OnPacketSendRecv>( plugin->Recv );
-            _sendToServer = Marshal.GetDelegateForFunctionPointer<OnPacketSendRecv>( plugin->Send );
-            _requestMove = Marshal.GetDelegateForFunctionPointer<RequestMove>( plugin->RequestMove );
-            _setTitle = Marshal.GetDelegateForFunctionPointer<OnSetTitle>( plugin->SetTitle );
+            return handler.Length > 0 ? handler.Length : -1;
+        }
 
-            ClientPath = _getUOFilePath();
-            builder.
-            ClientVersion = new Version( (byte) ( plugin->ClientVersion >> 24 ), (byte) ( plugin->ClientVersion >> 16 ), (byte) ( plugin->ClientVersion >> 8 ),
-                (byte) plugin->ClientVersion );
+        public static void Startup()
+        {
+            if ( _started )
+            {
+                return;
+            }
+
+            _started = true;
+
+            TaskCompletionSource loadingTcs = new();
+
+            AppDomain.CurrentDomain.AssemblyResolve += OnAssemblyResolve;
+
+            // The host has no "client closing" callback in the SDK, the process exiting is the closest thing.
+            AppDomain.CurrentDomain.ProcessExit += ( _, _ ) => Safe( nameof( OnClientClosing ), OnClientClosing );
+
+            StartUIThread( loadingTcs.Task ); // Start UI Thread first
+
+            Initialize();
+
+            InitializeDataFiles();
+
+            ClassicAssembly = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault( a => a.FullName.StartsWith( "ClassicUO," ) );
+
+            if ( ClassicAssembly != null && !string.IsNullOrEmpty( ClassicAssembly.Location ) )
+            {
+                CUOPath = Path.GetDirectoryName( ClassicAssembly.Location );
+            }
+
+            InitializeExtensions();
+
+            loadingTcs.TrySetResult();
+
+            // Last: the first packets may arrive as soon as the proxy listens.
+            StartProxy();
+        }
+
+        public static void InitializeDataFiles()
+        {
+            if ( string.IsNullOrEmpty( ClientPath ) )
+            {
+                return;
+            }
 
             if ( !Path.IsPathRooted( ClientPath ) )
             {
@@ -300,15 +301,6 @@ namespace Assistant
             TileData.Initialize( ClientPath );
             Statics.Initialize( ClientPath );
             MapInfo.Initialize( ClientPath );
-
-            ClassicAssembly = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault( a => a.FullName.StartsWith( "ClassicUO," ) );
-
-            if ( ClassicAssembly != null )
-            {
-                CUOPath = Path.GetDirectoryName( ClassicAssembly.Location );
-            }
-
-            InitializeExtensions();
         }
 
         public static void ReportCallbackException( string handlerName, Exception e )
@@ -336,7 +328,7 @@ namespace Assistant
         }
 
         /// <summary>
-        /// Wrap Callbacks so an unhandled exception cannot cross the native thunk into ClassicUO — that would fail-fast the client.
+        /// Wrap system / observer bodies so an unhandled exception cannot unwind into the mod host.
         /// </summary>
         private static void Safe( string handlerName, Action action )
         {
@@ -351,64 +343,18 @@ namespace Assistant
         }
 
         /// <summary>
-        /// Wrap Callbacks so an unhandled exception cannot cross the native thunk into ClassicUO — that would fail-fast the client.
+        /// <see cref="Safe(string,Action)" /> for bodies that produce a value, <paramref name="fallback" /> is returned when the body throws.
         /// </summary>
-        private static void Safe<T1, T2>( string handlerName, Action<T1, T2> action, T1 arg1, T2 arg2 )
+        private static T Safe<T>( string handlerName, Func<T> action, T fallback )
         {
             try
             {
-                action( arg1, arg2 );
+                return action();
             }
             catch ( Exception e )
             {
                 ReportCallbackException( handlerName, e );
-            }
-        }
-
-        /// <summary>
-        /// Wrap Callbacks so an unhandled exception cannot cross the native thunk into ClassicUO — that would fail-fast the client.
-        /// </summary>
-        private static bool Safe( string handlerName, OnPacketSendRecv action, ref byte[] data, ref int length )
-        {
-            try
-            {
-                return action(ref data, ref length );
-            }
-            catch ( Exception e )
-            {
-                ReportCallbackException( handlerName, e );
-                return true;
-            }
-        }
-
-        /// <summary>
-        /// Wrap Callbacks so an unhandled exception cannot cross the native thunk into ClassicUO — that would fail-fast the client.
-        /// </summary>
-        private static void Safe<T1, T2, T3>( string handlerName, Action<T1, T2, T3> action, T1 arg1, T2 arg2, T3 arg3 )
-        {
-            try
-            {
-                action( arg1, arg2, arg3 );
-            }
-            catch ( Exception e )
-            {
-                ReportCallbackException( handlerName, e );
-            }
-        }
-
-        /// <summary>
-        /// Wrap Callbacks so an unhandled exception cannot cross the native thunk into ClassicUO — that would fail-fast the client.
-        /// </summary>
-        private static bool Safe<T1, T2, T3>( string handlerName, Func<T1, T2, T3, bool> action, T1 arg1, T2 arg2, T3 arg3 )
-        {
-            try
-            {
-                return action( arg1, arg2, arg3 );
-            }
-            catch ( Exception e )
-            {
-                ReportCallbackException( handlerName, e );
-                return true;
+                return fallback;
             }
         }
 
@@ -440,7 +386,7 @@ namespace Assistant
             catch ( Exception e )
             {
                 SentrySdk.CaptureException( e );
-                Commands.SystemMessage( e.Message );
+                ClassicAssist.UO.Commands.SystemMessage( e.Message );
             }
         }
 
@@ -498,15 +444,12 @@ namespace Assistant
             Dispatcher.Invoke( () => { HotkeyManager.GetInstance().OnMouseAction( mouse ); } );
         }
 
-        private static bool OnHotkeyPressed( int key, int mod, bool pressed )
+        /// <summary>
+        /// A key went down. <paramref name="key" /> is the host's raw key code, <paramref name="keys" /> its Avalonia equivalent.
+        /// Returns false when a hotkey consumed the key and the client must not see it.
+        /// </summary>
+        private static bool OnHotkeyPressed( int key, ModKey modKey, Key keys )
         {
-            Key keys = SDLKeyToKeys( key );
-
-            if ( !pressed )
-            {
-                return true;
-            }
-
             bool noexecute = false;
 
             if ( Options.CurrentOptions.LimitHotkeyTrigger )
@@ -524,10 +467,10 @@ namespace Assistant
 
             if ( !noexecute )
             {
-                HotkeyPressedEvent?.Invoke( key, mod, keys, IntToModKey( mod ) );
+                HotkeyPressedEvent?.Invoke( key, (int) modKey, keys, modKey );
             }
 
-            ( bool found, bool pass ) = HotkeyManager.GetInstance().OnHotkeyPressed( keys, IntToModKey( mod ), noexecute );
+            ( bool found, bool pass ) = HotkeyManager.GetInstance().OnHotkeyPressed( keys, modKey, noexecute );
 
             if ( found && !noexecute )
             {
@@ -659,7 +602,7 @@ namespace Assistant
 
                 PacketHandler handler = IncomingPacketHandlers.GetHandler( packet.GetPacketID() );
 
-                int length = _getPacketLength( packet.GetPacketID() );
+                int length = handler?.Length ?? 0;
 
                 if ( handler != null )
                 {
@@ -714,7 +657,7 @@ namespace Assistant
                     handlerName = handler.OnReceive.Method.Name;
                 }
 
-                int length = _getPacketLength( packet.GetPacketID() );
+                int length = handler?.Length ?? 0;
 
                 handler?.OnReceive?.Invoke( new PacketReader( packet.GetPacket(), packet.GetLength(), length > 0 ) );
 
@@ -923,7 +866,7 @@ namespace Assistant
 
                 ( byte[] data, int dataLength ) = Utility.CopyBuffer( packet, length );
 
-                _sendToServer?.Invoke( ref data, ref dataLength );
+                _sendToServer?.Invoke( data, dataLength );
 
                 _nextPacketSendTime = DateTime.Now + PACKET_SEND_DELAY;
             }
@@ -954,7 +897,7 @@ namespace Assistant
 
                     ( byte[] data, int dataLength ) = Utility.CopyBuffer( packet, length );
 
-                    _sendToClient?.Invoke( ref data, ref dataLength );
+                    _sendToClient?.Invoke( data, dataLength );
 
                     _nextPacketRecvTime = DateTime.Now + PACKET_RECV_DELAY;
                 }
@@ -1087,12 +1030,11 @@ namespace Assistant
             int length = packetLength;
             int expectedLength = length;
 
-            if ( _getPacketLength == null )
+            expectedLength = GetPacketLength( packet[0] );
+            if ( expectedLength == 0 )
             {
                 return true;
             }
-
-            expectedLength = _getPacketLength( packet[0] );
 
             if ( expectedLength == -1 )
             {
@@ -1120,7 +1062,7 @@ namespace Assistant
 
         public static bool Move( Direction direction, bool run )
         {
-            return _requestMove?.Invoke( (int) direction, run ) ?? false;
+            return _requestMove?.Invoke( direction, run ) ?? false;
         }
 
         public static void UpdateWindowTitle()
@@ -1214,7 +1156,7 @@ namespace Assistant
 
         #region ClassicUO Events
 
-        private static bool OnPacketSend( ref byte[] data, ref int length )
+        internal static bool OnPacketSend( ref byte[] data, ref int length )
         {
             if ( data.Length == 0 )
             {
@@ -1269,7 +1211,7 @@ namespace Assistant
         public static int InternalTargetSerial { get; set; }
         public static Trade Trade { get; set; } = new Trade();
 
-        private static bool OnPacketReceive( ref byte[] data, ref int length )
+        internal static bool OnPacketReceive( ref byte[] data, ref int length )
         {
             if ( data.Length == 0 )
             {
@@ -1312,14 +1254,14 @@ namespace Assistant
             _sequenceList[sequence] = (int) direction;
         }
 
-        private static void OnConnected()
+        internal static void OnConnected()
         {
             Connected = true;
 
             ConnectedEvent?.Invoke();
         }
 
-        private static void OnDisconnected()
+        internal static void OnDisconnected()
         {
             Connected = false;
 

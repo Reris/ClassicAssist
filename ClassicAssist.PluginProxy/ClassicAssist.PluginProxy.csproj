@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- The ClassicUO mod ClassicAssist runs through: a wasm32-wasip2 component (wasi-wasm, NativeAOT-LLVM) that forwards
+         what the client does to the ClassicAssist engine process over a loopback WebSocket and applies what the engine asks
+         for. The engine itself (Avalonia, IronPython) cannot live inside the sandbox. Everything else comes from ModSdk.props. -->
+    <Import Project="../external/classicuo-mods-sdk/dotnet/ModSdk.props" />
+    <PropertyGroup>
+        <CuoModType>ClassicAssist.PluginProxy.ProxyMod</CuoModType>
+        <RootNamespace>ClassicAssist.PluginProxy</RootNamespace>
+        <!-- The describe build runs Setup on the build machine, which may only have a newer runtime than the SDK's net10.0. -->
+        <RollForward>Major</RollForward>
+    </PropertyGroup>
+    <Import Project="../external/classicuo-mods-sdk/dotnet/ModSdk.targets" />
+
+    <!-- wasi-sdk 30+ LLD requires global-base >= the stack size (stack-first layout); the ILC targets default it to 1024 and set it
+         at evaluation time, so override it right before it is used. -->
+    <Target Name="RaiseWasmGlobalBase" BeforeTargets="WriteIlcRspFileForCompilation;LinkNativeLlvm">
+        <PropertyGroup>
+            <IlcWasmGlobalBase>1048576</IlcWasmGlobalBase>
+        </PropertyGroup>
+    </Target>
+
+    <ItemGroup>
+        <None Include="mod.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <!-- Publish drops the component as <assembly>.wasm; the client and the launcher expect Mods/<name>/mod.wasm next to mod.json. -->
+    <Target Name="DeployPluginProxyMod" AfterTargets="Publish" Condition="'$(RuntimeIdentifier)' == 'wasi-wasm'">
+        <PropertyGroup>
+            <_ModOutputDir>$(MSBuildProjectDirectory)\..\Output\net11.0\Mods\ClassicAssist.PluginProxy\</_ModOutputDir>
+        </PropertyGroup>
+        <Copy SourceFiles="$(PublishDir)ClassicAssist.PluginProxy.wasm" DestinationFiles="$(_ModOutputDir)mod.wasm" />
+        <Copy SourceFiles="$(MSBuildProjectDirectory)\mod.json" DestinationFolder="$(_ModOutputDir)" />
+    </Target>
+
+</Project>
