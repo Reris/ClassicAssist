@@ -93,22 +93,7 @@
         </GroupBox>
         <GroupBox Header="{x:Static r:Strings.Misc}" Grid.Row="1" Grid.Column="0">
             <StackPanel Margin="10">
-                <controls:ImageButton ImageHeight="50" MaxWidth="80" Command="{Binding OpenPayPalCommand}" ImageSource="{DynamicResource PayPalIcon}">
-                    <controls:ImageButton.Styles>
-                        <Style Selector="controls|ImageButton">
-                            <Setter Property="BorderBrush" Value="Transparent" />
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="controls:ImageButton">
-                                        <Border x:Name="Border" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
-                                            <ContentPresenter x:Name="Content" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Border>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </controls:ImageButton.Styles>
-                </controls:ImageButton>
+                <controls:ImageButton ImageHeight="50" MaxWidth="80" Command="{Binding OpenPayPalCommand}" ImageSource="{DynamicResource PayPalIcon}" />
                 <TextBlock Text="{x:Static r:Strings.Donating_helps_support_continued_development__your_support_is_appreciated_}" TextWrapping="Wrap" TextAlignment="Center" />
             </StackPanel>
         </GroupBox>

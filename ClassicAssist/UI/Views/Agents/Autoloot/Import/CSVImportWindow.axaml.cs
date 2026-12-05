@@ -8,12 +8,7 @@
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY
 
-using System.Diagnostics;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
-using Avalonia.Media;
-using Avalonia.Input;
 
 
 namespace ClassicAssist.UI.Views.Agents.Autoloot.Import
@@ -23,16 +18,9 @@ namespace ClassicAssist.UI.Views.Agents.Autoloot.Import
     /// </summary>
     public partial class CSVImportWindow : Window
     {
-        private const string CSV_IMPORT_WIKI_URL = "https://github.com/Reetus/ClassicAssist/wiki/Importing-Autoloot-Items";
-
         public CSVImportWindow()
         {
             InitializeComponent();
-        }
-
-        private void Hyperlink_OnClick( object sender, RoutedEventArgs e )
-        {
-            Process.Start( new ProcessStartInfo( CSV_IMPORT_WIKI_URL ) { UseShellExecute = true } );
         }
     }
 }

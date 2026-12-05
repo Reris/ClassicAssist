@@ -43,7 +43,7 @@
                 </Style>
             </local:MacrosDebuggerControl.Styles>
         </local:MacrosDebuggerControl>
-        <ProgressBar IsIndeterminate="True" Grid.Row="0" Height="5" VerticalAlignment="Bottom" IsVisible="{Binding IsPerformingAction}" />
+        <ProgressBar IsIndeterminate="True" Grid.Row="0" Height="5" VerticalAlignment="Bottom" IsVisible="{Binding IsPerformingAction, ElementName=userControl}" />
         <StackPanel Orientation="Horizontal" Grid.Row="2" VerticalAlignment="Bottom" Background="{DynamicResource ThemeBackgroundBrush}">
             <StackPanel.Styles>
                 <Style Selector="StackPanel">

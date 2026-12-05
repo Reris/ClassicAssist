@@ -32,10 +32,9 @@
                 <CheckBox Content="{x:Static properties:Resources.Install_Prereleases}" IsChecked="{Binding UpdaterSettings.InstallPrereleases}" />
                 <CheckBox Content="{x:Static properties:Resources.Force_Update}" Margin="10,0,0,0" IsChecked="{Binding Force}" />
             </StackPanel>
-            <Button DockPanel.Dock="Left" VerticalAlignment="Center" HorizontalAlignment="Left" Padding="0"
-                    Background="Transparent" BorderThickness="0" Cursor="Hand"
-                    Content="{x:Static properties:Resources.Releases}"
-                    Tag="https://github.com/Reetus/ClassicAssist/releases" Click="Hyperlink_OnRequestNavigate" />
+            <HyperlinkButton DockPanel.Dock="Left" VerticalAlignment="Center" HorizontalAlignment="Left"
+                             Content="{x:Static properties:Resources.Releases}"
+                             NavigateUri="https://github.com/Reetus/ClassicAssist/releases" />
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right" Margin="0,5,0,0">
                 <Button Margin="0,0,10,0" Command="{Binding CheckForUpdateCommand}" ToolTip.Tip="{x:Static resources:Strings.Check_For_Updates}">
                     <Button.Content>

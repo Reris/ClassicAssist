@@ -63,9 +63,7 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <TextBlock Grid.Row="1" TextWrapping="Wrap">
-                        <Button Content="{x:Static resources:Strings.Learn_how_to_contribute_your_own_macros___}" Padding="0" Background="Transparent" BorderThickness="0" HorizontalAlignment="Left" Cursor="Hand" Click="Hyperlink_Click" />
-                    </TextBlock>
+                    <HyperlinkButton Grid.Row="1" HorizontalAlignment="Left" Content="{x:Static resources:Strings.Learn_how_to_contribute_your_own_macros___}" NavigateUri="https://github.com/Reetus/ClassicAssist-Macros/blob/master/README.md" />
                 </Grid>
                 <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" />
                 <Grid Grid.Column="2">

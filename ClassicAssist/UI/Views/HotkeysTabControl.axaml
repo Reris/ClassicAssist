@@ -1,14 +1,56 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui" xmlns:controls="clr-namespace:ClassicAssist.UI.Controls" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:misc="clr-namespace:ClassicAssist.Misc" xmlns:sharedControls="clr-namespace:ClassicAssist.Controls;assembly=ClassicAssist.Controls" xmlns:valueConverters="clr-namespace:ClassicAssist.UI.Misc.ValueConverters" xmlns:viewModels="clr-namespace:ClassicAssist.UI.ViewModels" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="ClassicAssist.UI.Views.HotkeysTabControl" mc:Ignorable="d" d:DesignHeight="300" d:DesignWidth="500" xmlns:local="clr-namespace:ClassicAssist.Data.Hotkeys" xmlns:resources="clr-namespace:ClassicAssist.Shared.Resources;assembly=ClassicAssist.Shared" xmlns:commands="clr-namespace:ClassicAssist.Data.Hotkeys.Commands" xmlns:shared="clr-namespace:ClassicAssist.Shared.UI;assembly=ClassicAssist.Shared">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:controls="clr-namespace:ClassicAssist.UI.Controls" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:misc="clr-namespace:ClassicAssist.Misc" xmlns:sharedControls="clr-namespace:ClassicAssist.Controls;assembly=ClassicAssist.Controls" xmlns:valueConverters="clr-namespace:ClassicAssist.UI.Misc.ValueConverters" xmlns:viewModels="clr-namespace:ClassicAssist.UI.ViewModels" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="ClassicAssist.UI.Views.HotkeysTabControl" mc:Ignorable="d" d:DesignHeight="300" d:DesignWidth="500" xmlns:local="clr-namespace:ClassicAssist.Data.Hotkeys" xmlns:resources="clr-namespace:ClassicAssist.Shared.Resources;assembly=ClassicAssist.Shared" xmlns:commands="clr-namespace:ClassicAssist.Data.Hotkeys.Commands" xmlns:shared="clr-namespace:ClassicAssist.Shared.UI;assembly=ClassicAssist.Shared">
     <UserControl.Resources>
         <ResourceDictionary>
             <valueConverters:InverseBooleanConverter x:Key="InverseBooleanConverter" />
             <misc:BindingProxy x:Key="Proxy" Data="{Binding}" />
-            <!-- MIGRATION: CollectionViewSource removed - group in ViewModel instead -->
+            <!-- MIGRATION: CollectionViewSource removed - grouped in ViewModel instead -->
         </ResourceDictionary>
     </UserControl.Resources>
     <UserControl.Styles>
         <StyleInclude Source="avares://ClassicAssist/Resources/Theme.axaml" />
-        <!-- MIGRATION: style for WPF-only type 'GridViewColumnHeader' removed -->
+        <!-- Flat category expander: no card border/background, full width, left chevron (matches WPF grouped ListView) -->
+        <Style Selector="Expander.hotkeyCategory">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Expander">
+                        <StackPanel>
+                            <ToggleButton Name="PART_toggle" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="2,3">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="{TemplateBinding Background}">
+                                            <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+                                        </Border>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <Path Name="Chevron" Data="M 0 0 L 4 4 L 0 8" Stroke="{DynamicResource ThemeForegroundBrush}" StrokeThickness="1.5" Width="4" Height="8" VerticalAlignment="Center" Stretch="None" RenderTransformOrigin="0.5,0.5" />
+                                    <ContentPresenter Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </ToggleButton>
+                            <ContentPresenter Name="PART_content" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" IsVisible="{TemplateBinding IsExpanded}" />
+                        </StackPanel>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style Selector="^ /template/ ToggleButton:checked /template/ Path#Chevron">
+                <Setter Property="RenderTransform" Value="rotate(90deg)" />
+            </Style>
+        </Style>
+        <!-- Flat children list (matches WPF borderless ListBox) -->
+        <Style Selector="ListBox.hotkeyList">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="22,0,0,2" />
+            <Style Selector="^ /template/ ScrollViewer">
+                <Setter Property="Background" Value="Transparent" />
+            </Style>
+            <Style Selector="^ ListBoxItem">
+                <Setter Property="Padding" Value="2" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            </Style>
+        </Style>
     </UserControl.Styles>
     <UserControl.DataContext>
         <viewModels:HotkeysTabViewModel />
@@ -24,9 +66,29 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
             <sharedControls:FilterControl Grid.Row="0" FilterText="{Binding FilterText}" Margin="5,10,5,0" />
-            <ListBox Grid.Row="1" Margin="5" ItemsSource="{Binding Source={DynamicResource src}}" PointerWheelChanged="UIElement_OnPreviewMouseWheel">
-                <!-- MIGRATION: GroupStyle removed - restructure grouping manually -->
-            </ListBox>
+            <ScrollViewer Grid.Row="1" Margin="5" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding FilterItems}" PointerWheelChanged="UIElement_OnPreviewMouseWheel">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="commands:HotkeyCommand">
+                            <Expander Classes="hotkeyCategory" IsExpanded="{Binding IsExpanded, Mode=TwoWay}" Margin="0,2">
+                                <Expander.Header>
+                                    <TextBlock Text="{Binding Name}" Foreground="{DynamicResource ThemeForegroundBrush}" Margin="5,0,0,0" />
+                                </Expander.Header>
+                                <ListBox Classes="hotkeyList" ItemsSource="{Binding Children}" SelectedItem="{Binding Data.(viewModels:HotkeysTabViewModel).SelectedItem, Source={StaticResource Proxy}, Mode=TwoWay}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="commands:HotkeyCommand">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Image Source="{Binding Image}" Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding}" Foreground="{DynamicResource ThemeForegroundBrush}" ToolTip.Tip="{Binding Tooltip}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Expander>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
         </Grid>
         <GroupBox Grid.Column="1" Header="{x:Static resources:Strings.Hotkeys}" Margin="0, 10, 5, 5">
             <Grid>

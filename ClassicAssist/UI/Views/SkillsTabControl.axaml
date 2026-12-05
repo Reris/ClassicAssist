@@ -33,11 +33,24 @@
                 </ContextMenu>
             </ResourceDictionary>
         </Grid.Resources>
-        <DataGrid Grid.Column="0" Margin="5" SelectedItem="{Binding SelectedItem}" ContextMenu="{StaticResource ItemContextMenu}" ItemsSource="{Binding Items}" AutoGenerateColumns="False" CanUserSortColumns="False" CanUserResizeColumns="False" GridLinesVisibility="Horizontal" HeadersVisibility="Column" RowBackground="Transparent">
+        <DataGrid Grid.Column="0" Margin="5" SelectedItem="{Binding SelectedItem}" ContextMenu="{StaticResource ItemContextMenu}" ItemsSource="{Binding Items}" AutoGenerateColumns="False" CanUserSortColumns="True" CanUserResizeColumns="False" IsReadOnly="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column" RowBackground="Transparent">
             <Interaction.Behaviors>
                 <behaviours:SkillsGridViewSortBehaviour SortChangedCommand="{Binding SortChangedCommand}" SetSortCommand="{Binding SetSortCommand, Mode=OneWayToSource}" />
             </Interaction.Behaviors>
-            <DataGrid.Columns />
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="{x:Static sharedResources:Strings.Name}" Binding="{Binding Skill}" Width="130" misc1:SkillsGridViewColumn.SortField="Name" />
+                <DataGridTextColumn Header="{x:Static sharedResources:Strings.Value}" Binding="{Binding Value}" Width="70" misc1:SkillsGridViewColumn.SortField="Value" />
+                <DataGridTextColumn Header="{x:Static sharedResources:Strings.Base}" Binding="{Binding Base}" Width="70" misc1:SkillsGridViewColumn.SortField="Base" />
+                <DataGridTextColumn Header="+/-" Binding="{Binding Delta, StringFormat={}{0:0.#}}" Width="50" misc1:SkillsGridViewColumn.SortField="Delta" />
+                <DataGridTextColumn Header="{x:Static sharedResources:Strings.Cap}" Binding="{Binding Cap}" Width="70" misc1:SkillsGridViewColumn.SortField="Cap" />
+                <DataGridTemplateColumn Header="{x:Static sharedResources:Strings.Status}" Width="40" misc1:SkillsGridViewColumn.SortField="LockStatus">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate DataType="skills:SkillEntry">
+                            <Image Source="{Binding LockStatus, Converter={StaticResource LockStatusValueConverter}}" HorizontalAlignment="Center" Width="40" Height="10" Stretch="Uniform" VerticalAlignment="Center" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
         </DataGrid>
         <StackPanel Grid.Column="1" Margin="10,0,10,10">
 <Button Content="{x:Static sharedResources:Strings.Reset____}" Command="{Binding ResetDeltasCommand, Mode=OneWay}" />

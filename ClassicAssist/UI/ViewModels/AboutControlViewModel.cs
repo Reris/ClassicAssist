@@ -141,7 +141,7 @@ namespace ClassicAssist.UI.ViewModels
 
         private static void OpenPayPal( object obj )
         {
-            Process.Start( "https://www.paypal.me/reeeetus" );
+            Process.Start( new ProcessStartInfo { FileName = "https://www.paypal.me/reeeetus", UseShellExecute = true } );
         }
 
         private void LastTargetChangedEvent( int serial )
@@ -159,7 +159,7 @@ namespace ClassicAssist.UI.ViewModels
 
         private static void LaunchHomepage( object obj )
         {
-            Process.Start( "https://github.com/Reetus/ClassicAssist" );
+            Process.Start( new ProcessStartInfo { FileName = "https://github.com/Reetus/ClassicAssist", UseShellExecute = true } );
         }
 
         private void MobilesOnCollectionChanged( int totalcount, bool added, Mobile[] mobiles )
