@@ -32,10 +32,4 @@
     </Content>
   </ItemGroup>
 
-  <ItemGroup>
-    <Reference Include="cuoapi">
-      <HintPath>..\cuoapi.dll</HintPath>
-    </Reference>
-  </ItemGroup>
-
 </Project>

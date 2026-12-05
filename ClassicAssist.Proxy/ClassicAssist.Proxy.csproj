@@ -15,9 +15,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Reference Include="cuoapi">
-      <HintPath>..\cuoapi.dll</HintPath>
-    </Reference>
+    <Compile Include="../CuoApi/CuoApi.cs" Link="CuoApi/CuoApi.cs" />
   </ItemGroup>
 
 </Project>

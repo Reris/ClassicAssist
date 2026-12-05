@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using Avalonia.Threading;
 using Assistant;
 using ClassicAssist.Data.Backup;
@@ -267,19 +268,37 @@ namespace ClassicAssist.Data
 
             if ( dispatcher.CheckAccess() )
             {
-                ShowBackupWindow();
+                // Blocking the UI thread on its own dialog would deadlock.
+                _ = ShowBackupWindowAsync();
                 return;
             }
 
-            dispatcher.Invoke( ShowBackupWindow );
+            // WPF's ShowDialog() blocked the caller; keep that, otherwise Save() rewrites Assistant.json while the backup is still reading it.
+            Task backupTask = dispatcher.Invoke( ShowBackupWindowAsync );
+
+            backupTask.GetAwaiter().GetResult();
         }
 
-        private static void ShowBackupWindow()
+        private static async Task ShowBackupWindowAsync()
         {
             BackupWindowViewModel vm = new BackupWindowViewModel( BackupOptions );
             BackupWindow backupWindow = new BackupWindow { DataContext = vm };
+            TaskCompletionSource closed = new TaskCompletionSource();
+
+            backupWindow.Closed += ( _, _ ) => closed.TrySetResult();
             vm.CloseWindow = () => backupWindow.Close();
-            backupWindow.ShowDialogCompat();
+
+            try
+            {
+                await backupWindow.ShowDialogAsync();
+            }
+            catch
+            {
+                // ignore dialog failures
+                return;
+            }
+
+            await closed.Task;
         }
 
         public static event dProfileChanged ProfileChangingEvent;

@@ -92,12 +92,12 @@ namespace Assistant
 
         private static OnConnected _onConnected;
         private static OnDisconnected _onDisconnected;
-        private static OnPacketSendRecv _onReceive;
-        private static OnPacketSendRecv _onSend;
+        private static OnPacketSendRecv_new _onReceive;
+        private static OnPacketSendRecv_new _onSend;
         private static OnTick _onTick;
         private static OnGetUOFilePath _getUOFilePath;
-        private static OnPacketSendRecv _sendToClient;
-        private static OnPacketSendRecv _sendToServer;
+        private static OnPacketSendRecv_new _sendToClient;
+        private static OnPacketSendRecv_new _sendToServer;
         private static OnGetPacketLength _getPacketLength;
         private static OnUpdatePlayerPosition _onPlayerPositionChanged;
         private static OnSetTitle _setTitle;
@@ -270,8 +270,8 @@ namespace Assistant
         {
             _onConnected = () => Safe( nameof( OnConnected ), OnConnected );
             _onDisconnected = () => Safe( nameof( OnDisconnected ), OnDisconnected );
-            _onReceive = ( ref data, ref length ) => Safe( nameof( OnPacketReceive ), OnPacketReceive, ref data, ref length ); ;
-            _onSend = ( ref data, ref length ) => Safe( nameof( OnPacketSend ), OnPacketSend, ref data, ref length );
+            _onReceive = ( data, ref length ) => SafePacket( nameof( OnPacketReceive ), OnPacketReceive, data, ref length );
+            _onSend = ( data, ref length ) => SafePacket( nameof( OnPacketSend ), OnPacketSend, data, ref length );
             _onPlayerPositionChanged = ( x, y, z ) => Safe( nameof( OnPlayerPositionChanged ), OnPlayerPositionChanged, x, y, z );
             _onClientClosing = ( ) => Safe( nameof( OnClientClosing ), OnClientClosing );
             _onHotkeyPressed = (key, mod, pressed) => Safe( nameof( OnHotkeyPressed ), OnHotkeyPressed, key, mod, pressed );
@@ -283,8 +283,8 @@ namespace Assistant
 
             plugin->OnConnected = Marshal.GetFunctionPointerForDelegate( _onConnected );
             plugin->OnDisconnected = Marshal.GetFunctionPointerForDelegate( _onDisconnected );
-            plugin->OnRecv = Marshal.GetFunctionPointerForDelegate( _onReceive );
-            plugin->OnSend = Marshal.GetFunctionPointerForDelegate( _onSend );
+            plugin->OnRecv_new = Marshal.GetFunctionPointerForDelegate( _onReceive );
+            plugin->OnSend_new = Marshal.GetFunctionPointerForDelegate( _onSend );
             plugin->OnPlayerPositionChanged = Marshal.GetFunctionPointerForDelegate( _onPlayerPositionChanged );
             plugin->OnClientClosing = Marshal.GetFunctionPointerForDelegate( _onClientClosing );
             plugin->OnHotkeyPressed = Marshal.GetFunctionPointerForDelegate( _onHotkeyPressed );
@@ -295,8 +295,8 @@ namespace Assistant
 
             _getPacketLength = Marshal.GetDelegateForFunctionPointer<OnGetPacketLength>( plugin->GetPacketLength );
             _getUOFilePath = Marshal.GetDelegateForFunctionPointer<OnGetUOFilePath>( plugin->GetUOFilePath );
-            _sendToClient = Marshal.GetDelegateForFunctionPointer<OnPacketSendRecv>( plugin->Recv );
-            _sendToServer = Marshal.GetDelegateForFunctionPointer<OnPacketSendRecv>( plugin->Send );
+            _sendToClient = Marshal.GetDelegateForFunctionPointer<OnPacketSendRecv_new>( plugin->Recv_new );
+            _sendToServer = Marshal.GetDelegateForFunctionPointer<OnPacketSendRecv_new>( plugin->Send_new );
             _requestMove = Marshal.GetDelegateForFunctionPointer<RequestMove>( plugin->RequestMove );
             _setTitle = Marshal.GetDelegateForFunctionPointer<OnSetTitle>( plugin->SetTitle );
 
@@ -385,16 +385,58 @@ namespace Assistant
         /// <summary>
         /// Wrap Callbacks so an unhandled exception cannot cross the native thunk into ClassicUO — that would fail-fast the client.
         /// </summary>
-        private static bool Safe( string handlerName, OnPacketSendRecv action, ref byte[] data, ref int length )
+        private delegate bool RawPacketHandler( ref byte[] data, ref int length );
+
+        /// <summary>
+        /// Adapts ClassicUO's pointer + length packet callback to the <c>ref byte[]</c> handlers: the packet is copied out of the host buffer,
+        /// handled, and any change is written back in place (the host buffer cannot grow).
+        /// </summary>
+        private static bool SafePacket( string handlerName, RawPacketHandler action, IntPtr native, ref int length )
         {
             try
             {
-                return action(ref data, ref length );
+                int originalLength = length;
+
+                if ( native == IntPtr.Zero || originalLength <= 0 )
+                {
+                    return true;
+                }
+
+                byte[] data = new byte[originalLength];
+                Marshal.Copy( native, data, 0, originalLength );
+
+                byte[] before = (byte[]) data.Clone();
+                int newLength = originalLength;
+
+                bool result = action( ref data, ref newLength );
+
+                if ( result && ( newLength != originalLength || !data.AsSpan().SequenceEqual( before ) ) )
+                {
+                    int copyLength = Math.Min( Math.Min( newLength, data.Length ), originalLength );
+
+                    Marshal.Copy( data, 0, native, copyLength );
+                    length = copyLength;
+                }
+
+                return result;
             }
             catch ( Exception e )
             {
                 ReportCallbackException( handlerName, e );
                 return true;
+            }
+        }
+
+        private static unsafe void SendToHost( OnPacketSendRecv_new sender, byte[] data, int length )
+        {
+            if ( sender == null )
+            {
+                return;
+            }
+
+            fixed ( byte* p = data )
+            {
+                sender( (IntPtr) p, ref length );
             }
         }
 
@@ -940,7 +982,7 @@ namespace Assistant
 
                 ( byte[] data, int dataLength ) = Utility.CopyBuffer( packet, length );
 
-                _sendToServer?.Invoke( ref data, ref dataLength );
+                SendToHost( _sendToServer, data, dataLength );
 
                 _nextPacketSendTime = DateTime.Now + PACKET_SEND_DELAY;
             }
@@ -971,7 +1013,7 @@ namespace Assistant
 
                     ( byte[] data, int dataLength ) = Utility.CopyBuffer( packet, length );
 
-                    _sendToClient?.Invoke( ref data, ref dataLength );
+                    SendToHost( _sendToClient, data, dataLength );
 
                     _nextPacketRecvTime = DateTime.Now + PACKET_RECV_DELAY;
                 }

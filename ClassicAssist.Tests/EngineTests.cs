@@ -24,9 +24,9 @@ namespace ClassicAssist.Tests
         private OnGetUOFilePath _getUOFilePath;
         private int[] _packetLengths;
         private PluginHeader _pluginHeader;
-        private OnPacketSendRecv _receivePacket;
+        private OnPacketSendRecv_new _receivePacket;
         private RequestMove _requestMove;
-        private OnPacketSendRecv _sendPacket;
+        private OnPacketSendRecv_new _sendPacket;
         private OnSetTitle _setTitle;
         private string _startupPath;
 
@@ -46,8 +46,8 @@ namespace ClassicAssist.Tests
             {
                 GetPacketLength = Marshal.GetFunctionPointerForDelegate( _getPacketLength ),
                 GetUOFilePath = Marshal.GetFunctionPointerForDelegate( _getUOFilePath ),
-                Recv = Marshal.GetFunctionPointerForDelegate( _receivePacket ),
-                Send = Marshal.GetFunctionPointerForDelegate( _sendPacket ),
+                Recv_new = Marshal.GetFunctionPointerForDelegate( _receivePacket ),
+                Send_new = Marshal.GetFunctionPointerForDelegate( _sendPacket ),
                 RequestMove = Marshal.GetFunctionPointerForDelegate( _requestMove ),
                 SetTitle = Marshal.GetFunctionPointerForDelegate( _setTitle )
             };
@@ -136,8 +136,7 @@ namespace ClassicAssist.Tests
                 byte[] packet = { 0x06, 0xAA, 0xBB, 0xCC, 0xDD };
                 int length = packet.Length;
 
-                Marshal.GetDelegateForFunctionPointer<OnPacketSendRecv>( _pluginHeader.OnSend )
-                    .Invoke( ref packet, ref length );
+                CallPlugin( _pluginHeader.OnSend_new, packet, ref length );
 
                 bool result = are.WaitOne( 5000 );
 
@@ -180,8 +179,7 @@ namespace ClassicAssist.Tests
 
                     Engine.SentPacketFilteredEvent += OnSentPacketFilteredEvent;
 
-                    Marshal.GetDelegateForFunctionPointer<OnPacketSendRecv>( _pluginHeader.OnSend )
-                        .Invoke( ref packet, ref length );
+                    CallPlugin( _pluginHeader.OnSend_new, packet, ref length );
 
                     bool result = are.WaitOne( 5000 );
 
@@ -230,8 +228,7 @@ namespace ClassicAssist.Tests
 
                     Engine.ReceivedPacketFilteredEvent += OnSentPacketFilteredEvent;
 
-                    Marshal.GetDelegateForFunctionPointer<OnPacketSendRecv>( _pluginHeader.OnRecv )
-                        .Invoke( ref packet, ref length );
+                    CallPlugin( _pluginHeader.OnRecv_new, packet, ref length );
 
                     bool result = are.WaitOne( 5000 );
 
@@ -275,8 +272,7 @@ namespace ClassicAssist.Tests
 
             Engine.PacketReceivedEvent += OnPacketReceivedEvent;
 
-            Marshal.GetDelegateForFunctionPointer<OnPacketSendRecv>( _pluginHeader.OnRecv )
-                .Invoke( ref packet, ref length );
+            CallPlugin( _pluginHeader.OnRecv_new, packet, ref length );
 
             bool result = are.WaitOne( 5000 );
 
@@ -476,12 +472,22 @@ namespace ClassicAssist.Tests
             return CLIENT_PATH;
         }
 
-        private static bool ReceivePacket( ref byte[] data, ref int length )
+        private static unsafe void CallPlugin( IntPtr callback, byte[] packet, ref int length )
+        {
+            OnPacketSendRecv_new handler = Marshal.GetDelegateForFunctionPointer<OnPacketSendRecv_new>( callback );
+
+            fixed ( byte* p = packet )
+            {
+                handler( (IntPtr) p, ref length );
+            }
+        }
+
+        private static bool ReceivePacket( IntPtr data, ref int length )
         {
             return true;
         }
 
-        private static bool SendPacket( ref byte[] data, ref int length )
+        private static bool SendPacket( IntPtr data, ref int length )
         {
             return true;
         }

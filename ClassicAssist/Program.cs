@@ -3,7 +3,6 @@ using System;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using System.Threading;
 using Assistant;
 using CUO_API;
 
@@ -28,8 +27,8 @@ public static class Program
 
     private static OnGetUOFilePath _getUOFilePath;
     private static OnGetPacketLength _getPacketLength;
-    private static OnPacketSendRecv _sendToClient;
-    private static OnPacketSendRecv _sendToServer;
+    private static OnPacketSendRecv_new _sendToClient;
+    private static OnPacketSendRecv_new _sendToServer;
     private static RequestMove _requestMove;
     private static OnSetTitle _setTitle;
 
@@ -68,8 +67,8 @@ public static class Program
     {
         _getUOFilePath = () => uoPath;
         _getPacketLength = _ => 0;
-        _sendToClient = ( ref _, ref _ ) => false;
-        _sendToServer = ( ref _, ref _ ) => false;
+        _sendToClient = ( _, ref _ ) => false;
+        _sendToServer = ( _, ref _ ) => false;
         _requestMove = ( _, _ ) => false;
         _setTitle = _ => { };
 
@@ -79,8 +78,8 @@ public static class Program
             ClientVersion = PackClientVersion( clientVersion ),
             GetUOFilePath = Marshal.GetFunctionPointerForDelegate( _getUOFilePath ),
             GetPacketLength = Marshal.GetFunctionPointerForDelegate( _getPacketLength ),
-            Recv = Marshal.GetFunctionPointerForDelegate( _sendToClient ),
-            Send = Marshal.GetFunctionPointerForDelegate( _sendToServer ),
+            Recv_new = Marshal.GetFunctionPointerForDelegate( _sendToClient ),
+            Send_new = Marshal.GetFunctionPointerForDelegate( _sendToServer ),
             RequestMove = Marshal.GetFunctionPointerForDelegate( _requestMove ),
             SetTitle = Marshal.GetFunctionPointerForDelegate( _setTitle )
         };
