@@ -68,11 +68,6 @@ namespace ClassicAssist.Controls
 
         private void UpdateItems()
         {
-            Children.Clear();
-            ColumnDefinitions.Clear();
-
-            UpdateLayout();
-
             double availableHeight = Bounds.Height;
             double availableWidth = Bounds.Width;
 
@@ -118,6 +113,9 @@ namespace ClassicAssist.Controls
 
                 availableHeight = Math.Min( availableHeight, totalHeight / columns );
             }
+
+            Children.Clear();
+            ColumnDefinitions.Clear();
 
             for ( int i = 0; i < columns; i++ )
             {
