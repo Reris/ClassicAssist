@@ -6,6 +6,7 @@
     <FluentTheme />
     <!--  DataGrid ships its own ControlThemes, not part of FluentTheme - without this it renders empty  -->
     <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+    <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
     <StyleInclude Source="avares://ClassicAssist.Shared/Resources/Colours.axaml" />
     <Style Selector="TreeView">
         <Setter Property="Background" Value="{DynamicResource ThemeInnerControlBackgroundBrush}" />
