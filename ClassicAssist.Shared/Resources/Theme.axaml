@@ -1,4 +1,7 @@
-<Styles xmlns="https://github.com/avaloniaui" xmlns:avalonedit="using:AvaloniaEdit">
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:avalonedit="using:AvaloniaEdit">
+    <Styles.Resources>
+        <x:Double x:Key="ControlContentThemeFontSize">12</x:Double>
+    </Styles.Resources>
     <FluentTheme />
     <!--  DataGrid ships its own ControlThemes, not part of FluentTheme - without this it renders empty  -->
     <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
@@ -183,7 +186,7 @@
         <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource ThemeBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Padding" Value="5" />
+        <Setter Property="Padding" Value="0" />
         <Setter Property="Template">
             <ControlTemplate>
                 <Grid RowDefinitions="Auto,*">
@@ -199,6 +202,7 @@
     </Style>
     <Style Selector="Label">
         <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
+        <Setter Property="Padding" Value="0" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
@@ -270,8 +274,8 @@
         <Setter Property="Background" Value="{DynamicResource ComboBoxNonEditableBackgroundBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource TextBoxForegroundBrush}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="Padding" Value="3,3" />
-        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="3,0" />
+        <Setter Property="MinHeight" Value="22" />
         <Setter Property="CornerRadius" Value="0" />
     </Style>
     <Style Selector="TextBox">
