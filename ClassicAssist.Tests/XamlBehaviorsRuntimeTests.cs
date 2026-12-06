@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -7,6 +8,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using Avalonia.Xaml.Interactions.Core;
 using Avalonia.Xaml.Interactivity;
 using ClassicAssist.Shared.UI.Behaviours;
@@ -17,11 +19,7 @@ namespace ClassicAssist.Tests
     [TestClass]
     public class XamlBehaviorsRuntimeTests
     {
-        private class TestApp : Application
-        {
-        }
-
-        private static readonly HeadlessUnitTestSession SESSION = HeadlessUnitTestSession.StartNew( typeof( TestApp ) );
+        private static readonly HeadlessUnitTestSession SESSION = HeadlessTestSession.Session;
 
         [TestMethod]
         public async Task WillPopulateXamlWithInteractionBehaviors()
@@ -115,6 +113,79 @@ namespace ClassicAssist.Tests
                 button.RaiseEvent( new RoutedEventArgs( Button.ClickEvent ) );
 
                 Assert.IsTrue( closed );
+            }, CancellationToken.None );
+        }
+
+        private class ColumnWidthViewModel : INotifyPropertyChanged
+        {
+            private double _leftColumnWidth = 200;
+
+            public double LeftColumnWidth
+            {
+                get => _leftColumnWidth;
+                set
+                {
+                    _leftColumnWidth = value;
+                    PropertyChanged?.Invoke( this, new PropertyChangedEventArgs( nameof( LeftColumnWidth ) ) );
+                }
+            }
+
+            public event PropertyChangedEventHandler PropertyChanged;
+        }
+
+        /// <summary>
+        ///     Guards the GridSplitter "jumps to 0" fix: a <see cref="ColumnDefinition" /> has no DataContext and
+        ///     Avalonia cannot convert <see cref="double" /> to <see cref="GridLength" />, so the width must be
+        ///     supplied through a <c>BindingProxy</c> and the <c>DoubleToGridLengthConverter</c>.
+        /// </summary>
+        [TestMethod]
+        public async Task ColumnWidthBindingResolvesThroughBindingProxy()
+        {
+            await SESSION.Dispatch( () =>
+            {
+                const string xaml = """
+                                    <UserControl xmlns="https://github.com/avaloniaui"
+                                                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                                                 xmlns:misc="clr-namespace:ClassicAssist.Misc;assembly=ClassicAssist"
+                                                 xmlns:vc="clr-namespace:ClassicAssist.Shared.UI.ValueConverters;assembly=ClassicAssist.Shared">
+                                      <UserControl.Resources>
+                                        <ResourceDictionary>
+                                          <misc:BindingProxy x:Key="Proxy" Data="{Binding}" />
+                                          <vc:DoubleToGridLengthConverter x:Key="DoubleToGridLengthValueConverter" />
+                                        </ResourceDictionary>
+                                      </UserControl.Resources>
+                                      <Grid>
+                                        <Grid.ColumnDefinitions>
+                                          <ColumnDefinition Width="{Binding Data.LeftColumnWidth, Source={StaticResource Proxy}, Converter={StaticResource DoubleToGridLengthValueConverter}}" />
+                                          <ColumnDefinition Width="5" />
+                                          <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Background="Green" />
+                                        <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" />
+                                        <Border Grid.Column="2" Background="Red" />
+                                      </Grid>
+                                    </UserControl>
+                                    """;
+
+                UserControl control = AvaloniaRuntimeXamlLoader.Parse<UserControl>( xaml );
+                ColumnWidthViewModel viewModel = new ColumnWidthViewModel();
+                control.DataContext = viewModel;
+
+                Window window = new Window { Width = 800, Height = 600, Content = control };
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                Grid grid = (Grid) control.Content;
+
+                Assert.AreEqual( new GridLength( 200 ), grid.ColumnDefinitions[0].Width );
+                Assert.AreEqual( 200, grid.ColumnDefinitions[0].ActualWidth, 1.0 );
+
+                viewModel.LeftColumnWidth = 350;
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.AreEqual( 350, grid.ColumnDefinitions[0].ActualWidth, 1.0 );
+
+                window.Close();
             }, CancellationToken.None );
         }
     }

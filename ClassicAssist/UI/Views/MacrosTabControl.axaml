@@ -4,6 +4,7 @@
             <valueConverters:InverseBooleanConverter x:Key="InverseBooleanConverter" />
             <valueConverters:CellWidthValueConverter x:Key="CellWidthValueConverter" />
             <valueConverters:DraggableGroupVisibilityValueConverter x:Key="DraggableGroupVisibilityConverter" />
+            <sharedValueConverters:DoubleToGridLengthConverter x:Key="DoubleToGridLengthValueConverter" />
             <misc1:BindingProxy x:Key="Proxy" Data="{Binding}" />
             <local:MacroEntry x:Key="Macro" Loop="True" Macro="print('hi')" Name="Macro">
                 <local:MacroEntry.Hotkey>
@@ -47,7 +48,7 @@
     </UserControl.KeyBindings>
     <Grid d:DataContext="{StaticResource DummyData}">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{Binding LeftColumnWidth}" /><!-- MIGRATION: collapse trigger on ColumnDefinition removed -->
+            <ColumnDefinition Width="{Binding Data.LeftColumnWidth, Source={StaticResource Proxy}, Converter={StaticResource DoubleToGridLengthValueConverter}}" /><!-- MIGRATION: collapse trigger on ColumnDefinition removed -->
             <ColumnDefinition Width="5" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>

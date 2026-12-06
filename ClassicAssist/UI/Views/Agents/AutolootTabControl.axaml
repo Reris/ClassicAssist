@@ -2,6 +2,7 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <misc1:BindingProxy x:Key="Proxy" Data="{Binding}" />
+            <valueConverters:DoubleToGridLengthConverter x:Key="DoubleToGridLengthValueConverter" />
             <ValueConverters:CellWidthValueConverter x:Key="CellWidthValueConverter" />
             <ValueConverters:AutolootOperatorFilterValueConverter x:Key="AutolootOperatorFilterValueConverter" />
             <ValueConverters:DraggableGroupVisibilityValueConverter x:Key="DraggableGroupVisibilityConverter" />
@@ -24,7 +25,7 @@
             <behaviours1:ClipboardBehaviour CopyCommand="{Binding ClipboardCopyCommand}" PasteCommand="{Binding ClipboardPasteCommand}" CommandParameter="{Binding SelectedProperties}" />
         </Interaction.Behaviors>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="{Binding LeftColumnWidth}" />
+            <ColumnDefinition Width="{Binding Data.LeftColumnWidth, Source={StaticResource Proxy}, Converter={StaticResource DoubleToGridLengthValueConverter}}" />
             <ColumnDefinition Width="5" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>

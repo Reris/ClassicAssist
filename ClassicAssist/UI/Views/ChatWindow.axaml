@@ -1,6 +1,7 @@
-﻿<Window xmlns="https://github.com/avaloniaui" xmlns:behaviours="clr-namespace:ClassicAssist.Shared.UI.Behaviours;assembly=ClassicAssist.Shared" xmlns:behaviours1="clr-namespace:ClassicAssist.UI.Misc.Behaviours" xmlns:controls="clr-namespace:ClassicAssist.UI.Controls" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:viewModels="clr-namespace:ClassicAssist.UI.ViewModels" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Name="window" x:Class="ClassicAssist.UI.Views.ChatWindow" mc:Ignorable="d" Title="{Binding Title}" Height="350" Width="650" Background="{DynamicResource ThemeWindowBackgroundBrush}" Topmost="{Binding Topmost}" ExtendClientAreaToDecorationsHint="True" WindowDecorations="BorderOnly" TransparencyLevelHint="AcrylicBlur" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:misc="clr-namespace:ClassicAssist.UI.Misc" xmlns:shared="clr-namespace:ClassicAssist.Shared.UI;assembly=ClassicAssist.Shared">
+﻿<Window xmlns="https://github.com/avaloniaui" xmlns:behaviours="clr-namespace:ClassicAssist.Shared.UI.Behaviours;assembly=ClassicAssist.Shared" xmlns:behaviours1="clr-namespace:ClassicAssist.UI.Misc.Behaviours" xmlns:controls="clr-namespace:ClassicAssist.UI.Controls" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:viewModels="clr-namespace:ClassicAssist.UI.ViewModels" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Name="window" x:Class="ClassicAssist.UI.Views.ChatWindow" mc:Ignorable="d" Title="{Binding Title}" Height="350" Width="650" Background="{DynamicResource ThemeWindowBackgroundBrush}" Topmost="{Binding Topmost}" ExtendClientAreaToDecorationsHint="True" WindowDecorations="BorderOnly" TransparencyLevelHint="AcrylicBlur" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:misc="clr-namespace:ClassicAssist.UI.Misc" xmlns:misc1="clr-namespace:ClassicAssist.Misc" xmlns:shared="clr-namespace:ClassicAssist.Shared.UI;assembly=ClassicAssist.Shared">
     <Window.Resources>
         <ResourceDictionary>
+            <misc1:BindingProxy x:Key="Proxy" Data="{Binding}" />
             <DrawingImage x:Key="PersonIcon">
                 <DrawingImage.Drawing>
                     <DrawingGroup ClipGeometry="M-42,0 V512 H470 V-42 H0 Z">
@@ -24,11 +25,11 @@
     </Window.DataContext>
     <DockPanel>
         <controls:CustomWindowTitleControl DockPanel.Dock="Top" CustomTitle="{Binding Title, ElementName=window}" CanClose="True" />
-        <Grid Margin="10" Background="{DynamicResource ThemeBackgroundBrush}">
+        <Grid x:Name="RootGrid" Margin="10" Background="{DynamicResource ThemeBackgroundBrush}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="3" />
-                <ColumnDefinition Width="{Binding RightColumnSize, Mode=TwoWay}" />
+                <ColumnDefinition Width="{Binding Data.RightColumnSize, Source={StaticResource Proxy}}" />
             </Grid.ColumnDefinitions>
             <Grid Grid.Column="0">
                 <Grid.RowDefinitions>

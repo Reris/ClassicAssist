@@ -34,6 +34,26 @@ namespace ClassicAssist.Controls
         public TwoColumnSplitterControl()
         {
             InitializeComponent();
+
+            ApplyLeftContentWidth();
+        }
+
+        protected override void OnPropertyChanged( AvaloniaPropertyChangedEventArgs change )
+        {
+            base.OnPropertyChanged( change );
+
+            if ( change.Property == LeftContentWidthProperty )
+            {
+                ApplyLeftContentWidth();
+            }
+        }
+
+        private void ApplyLeftContentWidth()
+        {
+            if ( RootGrid != null && RootGrid.ColumnDefinitions.Count > 0 )
+            {
+                RootGrid.ColumnDefinitions[0].Width = LeftContentWidth;
+            }
         }
 
         public object LeftContent

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -21,10 +22,21 @@ namespace ClassicAssist.UI.Views
             Width = Options.CurrentOptions.ChatWindowWidth;
             Height = Options.CurrentOptions.ChatWindowHeight;
             SizeChanged += OnSizeChanged;
+            Closing += OnClosing;
 
             if ( DataContext is ChatViewModel vm )
             {
                 vm.RightColumnSize = Options.CurrentOptions.ChatWindowRightColumn;
+            }
+        }
+
+        private void OnClosing( object sender, CancelEventArgs e )
+        {
+            double rightColumnWidth = RootGrid.ColumnDefinitions[2].ActualWidth;
+
+            if ( rightColumnWidth > 0 )
+            {
+                Options.CurrentOptions.ChatWindowRightColumn = new GridLength( rightColumnWidth );
             }
         }
 

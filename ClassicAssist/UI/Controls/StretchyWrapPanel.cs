@@ -218,7 +218,7 @@ namespace ClassicAssist.UI.Controls
                 total += horizontal ? children[i].DesiredSize.Width : children[i].DesiredSize.Height;
             }
 
-            double uMultipler = limitU / total;
+            double uMultipler = total > 0 && double.IsFinite( limitU ) ? limitU / total : 0d;
 
             for ( int i = start; i < end; i++ )
             {
@@ -227,9 +227,11 @@ namespace ClassicAssist.UI.Controls
                 if ( child != null )
                 {
                     UVSize childSize = new UVSize( Orientation, child.DesiredSize.Width, child.DesiredSize.Height );
-                    double layoutSlotU = childSize.U * uMultipler;
-                    child.Arrange( new Rect( horizontal ? u : v, horizontal ? v : u, horizontal ? layoutSlotU : lineV,
-                        horizontal ? lineV : layoutSlotU ) );
+                    double layoutSlotU = Sanitize( childSize.U * uMultipler );
+                    double slotV = Sanitize( v );
+                    double slotLineV = Sanitize( lineV );
+                    child.Arrange( new Rect( horizontal ? u : slotV, horizontal ? slotV : u,
+                        horizontal ? layoutSlotU : slotLineV, horizontal ? slotLineV : layoutSlotU ) );
                     u += layoutSlotU;
                 }
             }
@@ -248,12 +250,19 @@ namespace ClassicAssist.UI.Controls
                 if ( child != null )
                 {
                     UVSize childSize = new UVSize( Orientation, child.DesiredSize.Width, child.DesiredSize.Height );
-                    double layoutSlotU = useItemU ? itemU : childSize.U;
-                    child.Arrange( new Rect( horizontal ? u : v, horizontal ? v : u, horizontal ? layoutSlotU : lineV,
-                        horizontal ? lineV : layoutSlotU ) );
+                    double layoutSlotU = Sanitize( useItemU ? itemU : childSize.U );
+                    double slotV = Sanitize( v );
+                    double slotLineV = Sanitize( lineV );
+                    child.Arrange( new Rect( horizontal ? u : slotV, horizontal ? slotV : u,
+                        horizontal ? layoutSlotU : slotLineV, horizontal ? slotLineV : layoutSlotU ) );
                     u += layoutSlotU;
                 }
             }
+        }
+
+        private static double Sanitize( double value )
+        {
+            return double.IsFinite( value ) && value > 0d ? value : 0d;
         }
 
         private struct UVSize
