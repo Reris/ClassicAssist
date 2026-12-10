@@ -52,6 +52,8 @@ namespace ClassicAssist.Controls.DraggableTreeView
             ContainerPrepared += OnContainerPrepared;
         }
 
+        protected override Type StyleKeyOverride => typeof( TreeView );
+
         public bool AllowDragGroups
         {
             get => (bool) GetValue( AllowDragGroupsProperty );

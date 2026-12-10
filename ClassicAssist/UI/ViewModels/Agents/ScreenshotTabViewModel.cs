@@ -520,7 +520,7 @@ namespace ClassicAssist.UI.ViewModels.Agents
 
             try
             {
-                Process.Start( screenshot.Path );
+                Process.Start( new ProcessStartInfo { FileName = screenshot.Path, UseShellExecute = true } );
             }
             catch
             {
@@ -537,7 +537,7 @@ namespace ClassicAssist.UI.ViewModels.Agents
 
             try
             {
-                Process.Start( _screenshotPath );
+                Process.Start( new ProcessStartInfo { FileName = _screenshotPath, UseShellExecute = true } );
             }
             catch
             {

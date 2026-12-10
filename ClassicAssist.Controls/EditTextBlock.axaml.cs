@@ -81,6 +81,8 @@ namespace ClassicAssist.Controls
 
         private void ShowTextBox()
         {
+            textBox.Text ??= string.Empty;
+
             textBlock.IsVisible = false;
             pencilButton.IsVisible = false;
             buttonsPanel.IsVisible = false;

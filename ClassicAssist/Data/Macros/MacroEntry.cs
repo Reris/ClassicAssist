@@ -395,7 +395,7 @@ namespace ClassicAssist.Data.Macros
                 return defaultValue;
             }
 
-            return json[name] == null ? defaultValue : json[name].ToObject<T2>();
+            return json[name] == null || json[name].Type == JTokenType.Null ? defaultValue : json[name].ToObject<T2>();
         }
 
         private void OnStartedEvent()

@@ -836,7 +836,11 @@ namespace ClassicAssist.UI.ViewModels
 
                     if ( !string.IsNullOrEmpty( responseData?.Uuid ) )
                     {
-                        Process.Start( $"https://classicassist.azurewebsites.net/?id={responseData.Uuid}" );
+                        Process.Start( new ProcessStartInfo
+                        {
+                            FileName = $"https://classicassist.azurewebsites.net/?id={responseData.Uuid}",
+                            UseShellExecute = true
+                        } );
                     }
                 }
                 else
@@ -884,7 +888,7 @@ namespace ClassicAssist.UI.ViewModels
 
         private static void ShowMacrosWiki( object obj )
         {
-            Process.Start( Strings.MACRO_WIKI_URL );
+            Process.Start( new ProcessStartInfo { FileName = Strings.MACRO_WIKI_URL, UseShellExecute = true } );
         }
 
         private bool CanExecute( object arg )

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -159,6 +160,28 @@ namespace ClassicAssist.Tests
             bool result = are.WaitOne( 5000 );
 
             Assert.IsTrue( result );
+        }
+
+        [TestMethod]
+        public void ExplicitNullNameDefaultsToEmptyString()
+        {
+            // A profile can contain "Name": null. Reading it back as null crashes the macro list and
+            // filter (both call Name.ToLower()); it must fall back to the default instead.
+            MacroManager manager = MacroManager.GetInstance();
+            ObservableCollection<MacroEntry> previous = manager.Items;
+            manager.Items = new ObservableCollection<MacroEntry>();
+
+            try
+            {
+                MacroEntry entry = new MacroEntry( Newtonsoft.Json.Linq.JObject.Parse( "{\"Name\":null,\"Macro\":null}" ) );
+
+                Assert.AreEqual( string.Empty, entry.Name );
+                Assert.AreEqual( string.Empty, entry.Macro );
+            }
+            finally
+            {
+                manager.Items = previous;
+            }
         }
 
         [TestMethod]

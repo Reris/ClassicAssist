@@ -337,7 +337,7 @@ namespace ClassicAssist.Browser.Data
 
             string url = string.Concat( MACRO_BASEURL, macro.FileName.Replace( '\\', '/' ) );
 
-            Process.Start( url );
+            Process.Start( new ProcessStartInfo { FileName = url, UseShellExecute = true } );
         }
     }
 }
