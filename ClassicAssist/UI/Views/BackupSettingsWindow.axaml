@@ -67,7 +67,7 @@
             <StackPanel.Styles>
                 <Style Selector="Button">
                     <Setter Property="IsEnabled" Value="True" />
-                    <Setter Property="(Classes.HasError)" Value="{Binding Path=(Validation.HasError), ElementName=TextBox}" />
+                    <Setter Property="(Classes.HasError)" Value="{Binding Path=(DataValidationErrors.HasErrors), ElementName=TextBox}" />
                     <Style Selector="^.HasError">
                         <Setter Property="IsEnabled" Value="False" />
                     </Style>
