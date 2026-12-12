@@ -220,9 +220,22 @@ namespace ClassicAssist.Shared.UI
 
             if ( owner == null || owner == window )
             {
+                // The plugin hosts Avalonia without a classic desktop lifetime, so there is no owner to be modal
+                // against. The returned task must still only complete when the dialog closes: callers read the
+                // dialog result after awaiting, and a completed task would resume them before the user had even
+                // interacted with the dialog.
+                TaskCompletionSource completion =
+                    new TaskCompletionSource( TaskCreationOptions.RunContinuationsAsynchronously );
+
+                void OnClosed( object sender, EventArgs args )
+                {
+                    completion.TrySetResult();
+                }
+
+                window.Closed += OnClosed;
                 window.Show();
 
-                return Task.CompletedTask;
+                return completion.Task;
             }
 
             return window.ShowDialog( owner );

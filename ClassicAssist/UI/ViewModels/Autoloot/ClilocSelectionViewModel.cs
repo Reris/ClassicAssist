@@ -17,6 +17,7 @@
 
 #endregion
 
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -81,7 +82,11 @@ namespace ClassicAssist.UI.ViewModels.Autoloot
         public ClilocEntry SelectedCliloc
         {
             get => _selectedCliloc;
-            set => SetProperty( ref _selectedCliloc, value );
+            set
+            {
+                SetProperty( ref _selectedCliloc, value );
+                CommandManager.InvalidateRequerySuggested();
+            }
         }
 
         private void OK( object obj )
@@ -91,16 +96,22 @@ namespace ClassicAssist.UI.ViewModels.Autoloot
 
         private void UpdateEntries( string filterText )
         {
-            IEnumerable<ClilocEntry> matches = AllClilocs.Where( m =>
-                string.IsNullOrEmpty( filterText ) || m.Key.ToString().Contains( filterText ) ||
-                m.Value.ToLower().Contains( filterText.ToLower() ) );
+            List<ClilocEntry> matches = GetMatches( filterText );
 
-            FilteredClilocs.Clear();
+            FilteredClilocs = new ObservableCollection<ClilocEntry>( matches );
+        }
 
-            foreach ( ClilocEntry clilocEntry in matches )
+        private List<ClilocEntry> GetMatches( string filterText )
+        {
+            if ( string.IsNullOrEmpty( filterText ) )
             {
-                FilteredClilocs.Add( clilocEntry );
+                return AllClilocs.ToList();
             }
+
+            string filter = filterText.ToLowerInvariant();
+
+            return AllClilocs.Where( m => m.Key.ToString().Contains( filter, StringComparison.Ordinal ) ||
+                                          m.Value.ToLowerInvariant().Contains( filter ) ).ToList();
         }
 
         public class ClilocEntry
