@@ -21,7 +21,7 @@
                 <!-- MIGRATION: CollectionViewSource removed - group in ViewModel instead -->
             </ResourceDictionary>
         </Grid.Resources>
-        <DataGrid SelectedItem="{Binding SelectedItem, Mode=TwoWay}" ItemsSource="{Binding Source={DynamicResource src}}" AutoGenerateColumns="False" CanUserSortColumns="False" CanUserResizeColumns="False" GridLinesVisibility="Horizontal" HeadersVisibility="Column" RowBackground="Transparent">
+        <DataGrid SelectedItem="{Binding SelectedItem, Mode=TwoWay}" ItemsSource="{Binding Items}" AutoGenerateColumns="False" CanUserSortColumns="False" CanUserResizeColumns="False" GridLinesVisibility="Horizontal" HeadersVisibility="Column" RowBackground="Transparent">
             <Interaction.Behaviors>
                 <behaviours:ListViewDoubleClickBehaviour />
             </Interaction.Behaviors>

@@ -204,4 +204,13 @@ namespace ClassicAssist.Data.Filters
         public string Name { get; set; }
         public int[] SoundIDs { get; set; }
     }
+
+    public class SoundFilterCategoryGroup
+    {
+        public ObservableCollection<SoundFilterEntry> Items { get; } = new ObservableCollection<SoundFilterEntry>();
+
+        public bool IsExpanded { get; set; } = true;
+
+        public string Name { get; set; }
+    }
 }

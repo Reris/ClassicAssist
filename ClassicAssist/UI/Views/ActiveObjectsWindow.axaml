@@ -67,7 +67,7 @@
                                 <!-- MIGRATION: CollectionViewSource removed - group in ViewModel instead -->
                             </ResourceDictionary>
                         </TabItem.Resources>
-                        <DataGrid SelectedItem="{Binding SelectedInstanceAlias}" Margin="5" ItemsSource="{Binding Source={DynamicResource src}}" AutoGenerateColumns="False" CanUserSortColumns="False" CanUserResizeColumns="False" GridLinesVisibility="Horizontal" HeadersVisibility="Column" RowBackground="Transparent">
+                        <DataGrid SelectedItem="{Binding SelectedInstanceAlias}" Margin="5" ItemsSource="{Binding InstanceAliases}" AutoGenerateColumns="False" CanUserSortColumns="False" CanUserResizeColumns="False" GridLinesVisibility="Horizontal" HeadersVisibility="Column" RowBackground="Transparent">
                                 <DataGrid.ContextMenu>
                                 <ContextMenu>
                                     <MenuItem Header="{x:Static resources:Strings.Remove}" Command="{Binding Data.RemoveInstanceAliasCommand, Source={StaticResource Proxy}}" CommandParameter="{Binding SelectedInstanceAlias}" />

@@ -1,7 +1,7 @@
-﻿<Window xmlns="https://github.com/avaloniaui" xmlns:behaviours="clr-namespace:ClassicAssist.Shared.UI.Behaviours;assembly=ClassicAssist.Shared" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="ClassicAssist.UI.Views.Filters.SoundFilterConfigureWindow" mc:Ignorable="d" Background="{DynamicResource ThemeWindowBackgroundBrush}" Title="{x:Static resources:Strings.Configure_Sound_Filters}" Height="500" Width="400" DataContext="{Binding Mode=OneWay, RelativeSource={RelativeSource Self}}" Topmost="True" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:resources="clr-namespace:ClassicAssist.Shared.Resources;assembly=ClassicAssist.Shared" xmlns:filters="clr-namespace:ClassicAssist.Data.Filters" xmlns:shared="clr-namespace:ClassicAssist.Shared.UI;assembly=ClassicAssist.Shared">
+﻿<Window xmlns="https://github.com/avaloniaui" xmlns:behaviours="clr-namespace:ClassicAssist.Shared.UI.Behaviours;assembly=ClassicAssist.Shared" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="ClassicAssist.UI.Views.Filters.SoundFilterConfigureWindow" mc:Ignorable="d" Background="{DynamicResource ThemeWindowBackgroundBrush}" Title="{x:Static resources:Strings.Configure_Sound_Filters}" Height="500" Width="400" DataContext="{Binding Mode=OneWay, RelativeSource={RelativeSource Self}}" Topmost="True" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:resources="clr-namespace:ClassicAssist.Shared.Resources;assembly=ClassicAssist.Shared" xmlns:filters="clr-namespace:ClassicAssist.Data.Filters" xmlns:shared="clr-namespace:ClassicAssist.Shared.UI;assembly=ClassicAssist.Shared" xmlns:valueConverters="clr-namespace:ClassicAssist.UI.Misc.ValueConverters">
     <Window.Resources>
         <ResourceDictionary>
-            <!-- MIGRATION: CollectionViewSource removed - group in ViewModel instead -->
+            <valueConverters:CellWidthValueConverter x:Key="CellWidthValueConverter" />
         </ResourceDictionary>
     </Window.Resources>
     <Window.Styles>
@@ -12,19 +12,28 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <DataGrid Grid.Row="0" ItemsSource="{Binding Source={DynamicResource src}}" AutoGenerateColumns="False" CanUserSortColumns="False" CanUserResizeColumns="False" GridLinesVisibility="Horizontal" HeadersVisibility="Column" RowBackground="Transparent">
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="{x:Static resources:Strings.Sound_Type}" Binding="{Binding LocalizedName}" Width="306" />
-                <DataGridTemplateColumn Header="✓">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate DataType="filters:SoundFilterEntry">
-                            <CheckBox IsChecked="{Binding Enabled}" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-            </DataGrid.Columns>
-            <!-- MIGRATION: GroupStyle removed - restructure grouping manually -->
-        </DataGrid>
+        <TreeView Grid.Row="0" ItemsSource="{Binding Categories}">
+            <TreeView.Styles>
+                <Style Selector="TreeViewItem">
+                    <Setter Property="IsExpanded" Value="{Binding IsExpanded}" />
+                </Style>
+            </TreeView.Styles>
+            <TreeView.DataTemplates>
+                <TreeDataTemplate ItemsSource="{Binding Items}" DataType="filters:SoundFilterCategoryGroup">
+                    <TextBlock Text="{Binding Name}" FontWeight="Bold" VerticalAlignment="Center" />
+                </TreeDataTemplate>
+                <DataTemplate DataType="filters:SoundFilterEntry">
+                    <Grid Width="{Binding ActualWidth, Mode=OneWay, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type TreeViewItem}}, Converter={StaticResource CellWidthValueConverter}, ConverterParameter=20}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{Binding LocalizedName}" VerticalAlignment="Center" />
+                        <CheckBox Grid.Column="1" IsChecked="{Binding Enabled}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,10,0" />
+                    </Grid>
+                </DataTemplate>
+            </TreeView.DataTemplates>
+        </TreeView>
         <StackPanel Orientation="Horizontal" Grid.Row="1" HorizontalAlignment="Right" Margin="0,10,0,0">
             <Button Content="{x:Static resources:Strings.Close}">
                 <Interaction.Behaviors>

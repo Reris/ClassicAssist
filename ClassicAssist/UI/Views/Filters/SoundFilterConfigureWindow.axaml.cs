@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -27,7 +28,11 @@ namespace ClassicAssist.UI.Views.Filters
         {
             InitializeComponent();
             Items = items;
+            BuildCategories();
         }
+
+        public ObservableCollection<SoundFilterCategoryGroup> Categories { get; } =
+            new ObservableCollection<SoundFilterCategoryGroup>();
 
         public ObservableCollection<SoundFilterEntry> Items
         {
@@ -40,6 +45,28 @@ namespace ClassicAssist.UI.Views.Filters
         }
 
         public event PropertyChangedEventHandler PropertyChanged;
+
+        private void BuildCategories()
+        {
+            if ( Items == null )
+            {
+                return;
+            }
+
+            foreach ( IGrouping<string, SoundFilterEntry> group in Items.GroupBy( e => e.Category ?? string.Empty ) )
+            {
+                SoundFilterCategoryGroup categoryGroup = new SoundFilterCategoryGroup { Name = group.Key };
+
+                foreach ( SoundFilterEntry entry in group )
+                {
+                    categoryGroup.Items.Add( entry );
+                }
+
+                categoryGroup.IsExpanded = group.Any( e => e.IsExpanded );
+
+                Categories.Add( categoryGroup );
+            }
+        }
 
         [NotifyPropertyChangedInvocator]
         protected virtual void OnPropertyChanged( [CallerMemberName] string propertyName = null )

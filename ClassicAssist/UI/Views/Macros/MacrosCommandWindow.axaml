@@ -16,7 +16,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid Grid.Row="0">
-            <ListBox ItemsSource="{Binding Source={DynamicResource src}}">
+            <ListBox ItemsSource="{Binding Items}">
                 <!-- MIGRATION: GroupStyle removed - restructure grouping manually -->
             </ListBox>
         </Grid>
