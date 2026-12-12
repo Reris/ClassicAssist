@@ -89,6 +89,8 @@ namespace Assistant
         public delegate void dUpdateWindowTitle();
 
         private const int MAX_DISTANCE = 32;
+        private const int MAIN_LOOP_RESTART_DELAY_MILLISECONDS = 250;
+        private static readonly TimeSpan UI_INVOKE_TIMEOUT = TimeSpan.FromSeconds( 1 );
 
         private static OnConnected _onConnected;
         private static OnDisconnected _onDisconnected;
@@ -231,6 +233,8 @@ namespace Assistant
                         .With( new AvaloniaNativePlatformOptions() )
                         .SetupWithoutStarting();
 
+                    Dispatcher.UIThread.UnhandledException += OnDispatcherUnhandledException;
+
                     uiThreadReady = true;
                 }
                 catch ( Exception e )
@@ -245,18 +249,32 @@ namespace Assistant
 
                 if ( uiThreadReady )
                 {
-                    try
+                    bool shutdown = false;
+
+                    while ( !shutdown )
                     {
-                        Dispatcher.UIThread.MainLoop( _mainThreadCancellationTokenSource.Token );
+                        try
+                        {
+                            Dispatcher.UIThread.MainLoop( _mainThreadCancellationTokenSource.Token );
+
+                            shutdown = true;
+                        }
+                        catch ( Exception e )
+                        {
+                            ReportCallbackException( "AvaloniaMainLoop", e );
+
+                            if ( _mainThreadCancellationTokenSource.IsCancellationRequested )
+                            {
+                                shutdown = true;
+                            }
+                            else
+                            {
+                                Thread.Sleep( MAIN_LOOP_RESTART_DELAY_MILLISECONDS );
+                            }
+                        }
                     }
-                    catch ( Exception e )
-                    {
-                        ShowErrorMessageBox( $"Avalonia: {e}" );
-                    }
-                    finally
-                    {
-                        _shutdownTaskCompletionSource.TrySetResult();
-                    }
+
+                    _shutdownTaskCompletionSource.TrySetResult();
                 }
             } ) { Name = "UI Thread", IsBackground = true };
 
@@ -350,6 +368,41 @@ namespace Assistant
             }
 
             ShowErrorMessageBox( $"[{handlerName}]: {e}" );
+        }
+
+        private static void OnDispatcherUnhandledException( object sender, DispatcherUnhandledExceptionEventArgs e )
+        {
+            e.Handled = true;
+
+            ReportCallbackException( "UIDispatcher", e.Exception );
+        }
+
+        public static bool TryInvokeOnUIThread( Action action, TimeSpan timeout )
+        {
+            Dispatcher dispatcher = Engine.Dispatcher;
+
+            if ( dispatcher == null )
+            {
+                return false;
+            }
+
+            try
+            {
+                dispatcher.Invoke( action, DispatcherPriority.Send, CancellationToken.None, timeout );
+
+                return true;
+            }
+            catch ( Exception e ) when ( e is TimeoutException || e is OperationCanceledException )
+            {
+                // The dispatcher is not pumping (it crashed or shut down): keep the host responsive.
+                return false;
+            }
+            catch ( Exception e )
+            {
+                ReportCallbackException( "TryInvokeOnUIThread", e );
+
+                return false;
+            }
         }
 
         /// <summary>
@@ -554,7 +607,7 @@ namespace Assistant
                 _lastMouseAction[(int) mouse] = DateTime.Now;
             }
 
-            Dispatcher.Invoke( () => { HotkeyManager.GetInstance().OnMouseAction( mouse ); } );
+            TryInvokeOnUIThread( () => { HotkeyManager.GetInstance().OnMouseAction( mouse ); }, UI_INVOKE_TIMEOUT );
         }
 
         private static bool OnHotkeyPressed( int key, int mod, bool pressed )
