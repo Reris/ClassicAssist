@@ -35,12 +35,20 @@
     <Window.DataContext>
         <filters:ItemIDFilterConfigureWindowViewModel />
     </Window.DataContext>
-    <Grid>
+    <Grid Margin="10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <StackPanel Grid.Row="0" Classes="ToolBarStyle1">
+            <StackPanel.Styles>
+                <Style Selector="Button">
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="BorderThickness" Value="0" />
+                    <Setter Property="Margin" Value="0,0,10,0" />
+                    <Setter Property="Padding" Value="5,0" />
+                </Style>
+            </StackPanel.Styles>
             <Button Command="{Binding AddCommand}" ToolTip.Tip="{x:Static resources:Strings.Add}">
                 <Image Source="{StaticResource PlusIcon}" Height="20" />
             </Button>
@@ -48,7 +56,7 @@
                 <Image Source="{StaticResource RemoveIcon}" Height="20" />
             </Button>
         </StackPanel>
-        <Grid Margin="10" Grid.Row="1">
+        <Grid Margin="0,10,0,0" Grid.Row="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
