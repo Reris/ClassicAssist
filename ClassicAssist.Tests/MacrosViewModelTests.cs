@@ -1,4 +1,11 @@
-﻿using System.Linq;
+﻿using System;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia.Headless;
+using ClassicAssist.Data.Hotkeys;
+using ClassicAssist.Data.Hotkeys.Commands;
 using ClassicAssist.Data.Macros;
 using ClassicAssist.UI.ViewModels;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -8,34 +15,60 @@ namespace ClassicAssist.Tests
     [TestClass]
     public class MacrosViewModelTests
     {
-        private MacrosTabViewModel _model;
+        private static readonly HeadlessUnitTestSession SESSION = HeadlessTestSession.Session;
+
+        private static readonly TimeSpan TIMEOUT = TimeSpan.FromSeconds( 30 );
 
         [TestInitialize]
-        public void Initialize()
+        public void ResetSharedHotkeyManager()
         {
-            _model = new MacrosTabViewModel();
+            HotkeyManager.GetInstance().Items = new ObservableCollection<HotkeyCommand>();
         }
 
         [TestMethod]
-        public void NewCommandWillAddItem()
+        public async Task NewCommandWillAddItem()
         {
-            _model.NewMacroCommand.Execute( null );
+            await RunOnUIThread( () =>
+            {
+                MacrosTabViewModel model = new MacrosTabViewModel();
 
-            Assert.AreEqual( 1, _model.Items.Count );
+                model.NewMacroCommand.Execute( null );
 
-            _model.Items.Clear();
+                Assert.AreEqual( 1, model.Items.Count );
+
+                model.Items.Clear();
+            } );
         }
 
         [TestMethod]
-        public void RemoveCommandWillRemoveItem()
+        public async Task RemoveCommandWillRemoveItem()
         {
-            _model.NewMacroCommand.Execute( null );
+            await RunOnUIThread( () =>
+            {
+                MacrosTabViewModel model = new MacrosTabViewModel();
 
-            MacroEntry item = _model.Items.FirstOrDefault();
+                model.NewMacroCommand.Execute( null );
 
-            _model.RemoveMacroCommand.Execute( item );
+                MacroEntry item = model.Items.FirstOrDefault();
 
-            Assert.AreEqual( 0, _model.Items.Count );
+                model.RemoveMacroCommand.Execute( item );
+
+                Assert.AreEqual( 0, model.Items.Count );
+            } );
+        }
+
+        private static async Task RunOnUIThread( Action action )
+        {
+            Task dispatch = SESSION.Dispatch( action, CancellationToken.None );
+
+            Task completed = await Task.WhenAny( dispatch, Task.Delay( TIMEOUT ) );
+
+            if ( completed != dispatch )
+            {
+                Assert.Fail( $"Test did not complete within {TIMEOUT.TotalSeconds:0} seconds." );
+            }
+
+            await dispatch;
         }
     }
 }
