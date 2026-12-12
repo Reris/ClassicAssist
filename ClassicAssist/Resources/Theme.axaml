@@ -4,6 +4,7 @@
     <StyleInclude Source="avares://ClassicAssist.Shared/Resources/Theme.axaml" />
     <StyleInclude Source="avares://ClassicAssist.Controls/ClearableComboBox.axaml" />
     <StyleInclude Source="avares://ClassicAssist.Controls/ImageButton.axaml" />
+    <StyleInclude Source="avares://ClassicAssist/Resources/NumericUpDown.axaml" />
     <Style Selector="controls|EditTextBlock">
         <Setter Property="Foreground" Value="{DynamicResource ThemeForegroundBrush}" />
         <Setter Property="MinWidth" Value="50" />

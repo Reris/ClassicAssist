@@ -1,0 +1,67 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        Compact numeric up/down spin box.
+
+        The pre-Avalonia UI used Xceed's IntegerUpDown: a text box sized like every other text box, with a narrow
+        pair of spin buttons. Avalonia's stock Fluent NumericUpDown is far larger (32px tall, two 34px-wide spinner
+        buttons) and, because the shared theme styles every Button - and RepeatButton derives from Button - the
+        spinner buttons also inherit the 25px horizontal padding. These styles shrink the control back to the
+        original size, keep Avalonia's own spinner button look, and keep the value to whole numbers only.
+    -->
+    <Styles.Resources>
+        <ResourceDictionary>
+            <!--  Same visual style as the Fluent ButtonSpinner theme, just with smaller buttons.  -->
+            <ControlTheme x:Key="{x:Type ButtonSpinner}" TargetType="ButtonSpinner">
+                <Setter Property="Foreground" Value="{DynamicResource TextControlForeground}" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Background" Value="{DynamicResource TextControlBackground}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource TextControlBorderBrush}" />
+                <Setter Property="BorderThickness" Value="{DynamicResource TextControlBorderThemeThickness}" />
+                <Setter Property="CornerRadius" Value="0" />
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Focusable" Value="True" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <DataValidationErrors>
+                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}" MinHeight="{TemplateBinding MinHeight}">
+                                <DockPanel>
+                                    <StackPanel Name="PART_SpinnerPanel" DockPanel.Dock="Right" Orientation="Horizontal" IsVisible="{TemplateBinding ShowButtonSpinner}">
+                                        <RepeatButton Name="PART_IncreaseButton" Theme="{DynamicResource FluentButtonSpinnerRepeatButton}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1,0,0,0" MinWidth="16" MinHeight="0" Padding="0" VerticalAlignment="Stretch" VerticalContentAlignment="Center" Foreground="{TemplateBinding Foreground}">
+                                            <PathIcon Width="8" Height="5" Data="M0,9 L10,0 20,9 19,10 10,2 1,10 z" />
+                                        </RepeatButton>
+                                        <RepeatButton Name="PART_DecreaseButton" Theme="{DynamicResource FluentButtonSpinnerRepeatButton}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1,0,0,0" MinWidth="16" MinHeight="0" Padding="0" VerticalAlignment="Stretch" VerticalContentAlignment="Center" Foreground="{TemplateBinding Foreground}">
+                                            <PathIcon Width="8" Height="5" Data="M0,1 L10,10 20,1 19,0 10,8 1,0 z" />
+                                        </RepeatButton>
+                                    </StackPanel>
+                                    <ContentPresenter Name="PART_ContentPresenter" ContentTemplate="{TemplateBinding ContentTemplate}" Content="{TemplateBinding Content}" HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" Padding="{TemplateBinding Padding}" />
+                                </DockPanel>
+                            </Border>
+                        </DataValidationErrors>
+                    </ControlTemplate>
+                </Setter>
+                <Style Selector="^:left">
+                    <Style Selector="^ /template/ StackPanel#PART_SpinnerPanel">
+                        <Setter Property="DockPanel.Dock" Value="Left" />
+                    </Style>
+                </Style>
+                <Style Selector="^:error">
+                    <Setter Property="BorderBrush" Value="{DynamicResource SystemErrorTextColor}" />
+                </Style>
+            </ControlTheme>
+        </ResourceDictionary>
+    </Styles.Resources>
+
+    <Style Selector="NumericUpDown">
+        <Setter Property="MinHeight" Value="22" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Padding" Value="2,1" />
+        <Setter Property="CornerRadius" Value="0" />
+        <!--  IntegerUpDown only ever edited whole numbers.  -->
+        <Setter Property="FormatString" Value="0" />
+        <Setter Property="Increment" Value="1" />
+        <Setter Property="ParsingNumberStyle" Value="Integer" />
+    </Style>
+</Styles>
