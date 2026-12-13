@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -15,6 +16,8 @@ namespace ClassicAssist.UI.Controls
     /// </summary>
     public class TextBoxKey : TextBox
     {
+        protected override Type StyleKeyOverride => typeof( TextBox );
+
         public static readonly Avalonia.StyledProperty<ShortcutKeys> ShortcutProperty =
         AvaloniaCompat.RegisterCompat<TextBoxKey, ShortcutKeys>(nameof( Shortcut ), default( ShortcutKeys ), defaultBindingMode: Avalonia.Data.BindingMode.TwoWay, onChanged: OnShortcutChanged);
 

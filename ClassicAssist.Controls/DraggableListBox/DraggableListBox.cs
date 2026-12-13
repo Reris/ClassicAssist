@@ -24,6 +24,8 @@ namespace ClassicAssist.Controls.DraggableListBox
 {
     public class DraggableListBox : ListBox
     {
+        protected override Type StyleKeyOverride => typeof( ListBox );
+
         private object _dragItem;
 
         private Point _dragStartPosition;
